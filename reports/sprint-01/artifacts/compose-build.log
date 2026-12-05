@@ -1,0 +1,250 @@
+#1 [internal] load local bake definitions
+#1 reading from stdin 1.11kB 0.0s done
+#1 DONE 0.0s
+
+#2 [api internal] load build definition from Dockerfile
+#2 transferring dockerfile: 376B done
+#2 DONE 0.0s
+
+#3 [web internal] load build definition from Dockerfile
+#3 transferring dockerfile: 271B done
+#3 DONE 0.0s
+
+#4 [web internal] load metadata for docker.io/library/node:24-alpine
+#4 ...
+
+#5 [web internal] load metadata for docker.io/library/nginx:1.28-alpine
+#5 DONE 0.9s
+
+#4 [web internal] load metadata for docker.io/library/node:24-alpine
+#4 DONE 0.9s
+
+#6 [web internal] load .dockerignore
+#6 transferring context: 89B done
+#6 DONE 0.0s
+
+#7 [api internal] load metadata for docker.io/library/python:3.12-slim
+#7 DONE 0.9s
+
+#8 [api internal] load .dockerignore
+#8 transferring context: 2B done
+#8 DONE 0.0s
+
+#9 [web build 1/6] FROM docker.io/library/node:24-alpine@sha256:116b800c3754b440ee0aa3ed2f20f5bf3d99a554bfd9adeea09ea8017f6e85f5
+#9 resolve docker.io/library/node:24-alpine@sha256:116b800c3754b440ee0aa3ed2f20f5bf3d99a554bfd9adeea09ea8017f6e85f5 0.0s done
+#9 DONE 0.0s
+
+#10 [web stage-1 1/3] FROM docker.io/library/nginx:1.28-alpine@sha256:a8b39bd9cf0f83869a2162827a0caf6137ddf759d50a171451b335cecc87d236
+#10 resolve docker.io/library/nginx:1.28-alpine@sha256:a8b39bd9cf0f83869a2162827a0caf6137ddf759d50a171451b335cecc87d236 0.0s done
+#10 DONE 0.0s
+
+#11 [web internal] load build context
+#11 transferring context: 1.02kB 0.0s done
+#11 DONE 0.0s
+
+#12 [web stage-1 2/3] COPY nginx.conf /etc/nginx/conf.d/default.conf
+#12 CACHED
+
+#13 [web build 5/6] COPY . .
+#13 CACHED
+
+#14 [web build 3/6] COPY package*.json ./
+#14 CACHED
+
+#15 [web build 6/6] RUN npm run build
+#15 CACHED
+
+#16 [web build 4/6] RUN npm ci
+#16 CACHED
+
+#17 [web build 2/6] WORKDIR /app
+#17 CACHED
+
+#18 [web stage-1 3/3] COPY --from=build /app/dist /usr/share/nginx/html
+#18 CACHED
+
+#19 [api 1/8] FROM docker.io/library/python:3.12-slim@sha256:191083cdf6c7bda8c76158983163ead5d5cf7b77cf3033e805bb0f5296f51b4b
+#19 resolve docker.io/library/python:3.12-slim@sha256:191083cdf6c7bda8c76158983163ead5d5cf7b77cf3033e805bb0f5296f51b4b 0.0s done
+#19 DONE 0.0s
+
+#20 [web] exporting to image
+#20 exporting layers done
+#20 exporting manifest sha256:f6b8fd0610aa1aabf157ccc52d8975610a02eed6631febe10efcf1285b87919e
+#20 ...
+
+#21 [api internal] load build context
+#21 transferring context: 2.46kB done
+#21 DONE 0.0s
+
+#22 [api 2/8] WORKDIR /app
+#22 CACHED
+
+#20 [web] exporting to image
+#20 exporting manifest sha256:f6b8fd0610aa1aabf157ccc52d8975610a02eed6631febe10efcf1285b87919e 0.0s done
+#20 exporting config sha256:f9828500342307a945bbfaa0ec846cec8749f0479745254c6061726343c2bb4a 0.0s done
+#20 exporting attestation manifest sha256:7ab53e4bb48eb432abfac97422642fa170b38c988550079dbe865e9da6457f07 0.1s done
+#20 exporting manifest list sha256:df0437a52741ad536c560fd33ff1dc3053752cb1b8089ba0d595253f8dcfa77f
+#20 exporting manifest list sha256:df0437a52741ad536c560fd33ff1dc3053752cb1b8089ba0d595253f8dcfa77f 0.0s done
+#20 naming to docker.io/library/reporterswatch-sprint01-web:latest done
+#20 unpacking to docker.io/library/reporterswatch-sprint01-web:latest 0.0s done
+#20 DONE 0.3s
+
+#23 [api 3/8] COPY pyproject.toml ./
+#23 DONE 0.2s
+
+#24 [api 4/8] COPY src ./src
+#24 DONE 0.1s
+
+#25 [web] resolving provenance for metadata file
+#25 DONE 0.0s
+
+#26 [api 5/8] RUN pip install --no-cache-dir .
+#26 1.664 Processing /app
+#26 1.668   Installing build dependencies: started
+#26 3.661   Installing build dependencies: finished with status 'done'
+#26 3.662   Getting requirements to build wheel: started
+#26 3.875   Getting requirements to build wheel: finished with status 'done'
+#26 3.877   Preparing metadata (pyproject.toml): started
+#26 4.046   Preparing metadata (pyproject.toml): finished with status 'done'
+#26 4.546 Collecting fastapi==0.165.0 (from reporterswatch-api==0.1.0)
+#26 4.839   Downloading fastapi-0.165.0-py3-none-any.whl.metadata (27 kB)
+#26 4.941 Collecting uvicorn==0.54.0 (from reporterswatch-api==0.1.0)
+#26 5.000   Downloading uvicorn-0.54.0-py3-none-any.whl.metadata (6.6 kB)
+#26 5.477 Collecting sqlalchemy==2.1.9 (from reporterswatch-api==0.1.0)
+#26 5.535   Downloading sqlalchemy-2.1.9-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl.metadata (9.7 kB)
+#26 5.604 Collecting psycopg==3.3.9 (from psycopg[binary]==3.3.9->reporterswatch-api==0.1.0)
+#26 5.670   Downloading psycopg-3.3.9-py3-none-any.whl.metadata (4.4 kB)
+#26 5.741 Collecting alembic==1.20.1 (from reporterswatch-api==0.1.0)
+#26 5.799   Downloading alembic-1.20.1-py3-none-any.whl.metadata (7.3 kB)
+#26 5.982 Collecting pydantic-settings==2.16.3 (from reporterswatch-api==0.1.0)
+#26 6.089   Downloading pydantic_settings-2.16.3-py3-none-any.whl.metadata (4.0 kB)
+#26 6.249 Collecting pydantic==2.14.4 (from reporterswatch-api==0.1.0)
+#26 6.426   Downloading pydantic-2.14.4-py3-none-any.whl.metadata (143 kB)
+#26 6.672 Collecting starlette==1.10.0 (from reporterswatch-api==0.1.0)
+#26 6.785   Downloading starlette-1.10.0-py3-none-any.whl.metadata (6.6 kB)
+#26 6.944 Collecting Mako (from alembic==1.20.1->reporterswatch-api==0.1.0)
+#26 7.088   Downloading mako-1.4.3-py3-none-any.whl.metadata (2.9 kB)
+#26 7.243 Collecting typing-extensions>=4.12 (from alembic==1.20.1->reporterswatch-api==0.1.0)
+#26 7.396   Downloading typing_extensions-4.16.0-py3-none-any.whl.metadata (3.3 kB)
+#26 7.573 Collecting anyio>=4.1.0 (from fastapi==0.165.0->reporterswatch-api==0.1.0)
+#26 7.722   Downloading anyio-4.16.0-py3-none-any.whl.metadata (4.7 kB)
+#26 7.882 Collecting typing-inspection>=0.4.2 (from fastapi==0.165.0->reporterswatch-api==0.1.0)
+#26 8.030   Downloading typing_inspection-0.4.5-py3-none-any.whl.metadata (2.6 kB)
+#26 8.172 Collecting annotated-doc>=0.0.2 (from fastapi==0.165.0->reporterswatch-api==0.1.0)
+#26 8.224   Downloading annotated_doc-0.0.7-py3-none-any.whl.metadata (6.4 kB)
+#26 8.380 Collecting opentelemetry-api>=1.44.0 (from fastapi==0.165.0->reporterswatch-api==0.1.0)
+#26 8.513   Downloading opentelemetry_api-1.45.2-py3-none-any.whl.metadata (1.4 kB)
+#26 8.885 Collecting psycopg-binary==3.3.9 (from psycopg[binary]==3.3.9->reporterswatch-api==0.1.0)
+#26 8.952   Downloading psycopg_binary-3.3.9-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.whl.metadata (2.7 kB)
+#26 9.062 Collecting annotated-types>=0.6.0 (from pydantic==2.14.4->reporterswatch-api==0.1.0)
+#26 9.212   Downloading annotated_types-0.8.0-py3-none-any.whl.metadata (15 kB)
+#26 10.07 Collecting pydantic-core==2.50.5 (from pydantic==2.14.4->reporterswatch-api==0.1.0)
+#26 10.20   Downloading pydantic_core-2.50.5-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.whl.metadata (6.6 kB)
+#26 10.34 Collecting python-dotenv>=1.2.2 (from pydantic-settings==2.16.3->reporterswatch-api==0.1.0)
+#26 10.38   Downloading python_dotenv-1.2.4-py3-none-any.whl.metadata (29 kB)
+#26 10.63 Collecting click>=7.0 (from uvicorn==0.54.0->reporterswatch-api==0.1.0)
+#26 10.76   Downloading click-8.5.1-py3-none-any.whl.metadata (2.6 kB)
+#26 10.81 Collecting h11>=0.8 (from uvicorn==0.54.0->reporterswatch-api==0.1.0)
+#26 10.94   Downloading h11-0.16.0-py3-none-any.whl.metadata (8.3 kB)
+#26 11.03 Collecting idna>=2.8 (from anyio>=4.1.0->fastapi==0.165.0->reporterswatch-api==0.1.0)
+#26 11.08   Downloading idna-3.20-py3-none-any.whl.metadata (7.2 kB)
+#26 11.22 Collecting MarkupSafe>=2.0 (from Mako->alembic==1.20.1->reporterswatch-api==0.1.0)
+#26 11.28   Downloading markupsafe-3.0.4-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl.metadata (2.7 kB)
+#26 11.37 Downloading alembic-1.20.1-py3-none-any.whl (270 kB)
+#26 11.48 Downloading fastapi-0.165.0-py3-none-any.whl (159 kB)
+#26 11.54 Downloading psycopg-3.3.9-py3-none-any.whl (219 kB)
+#26 11.61 Downloading pydantic-2.14.4-py3-none-any.whl (494 kB)
+#26 11.69 Downloading pydantic_settings-2.16.3-py3-none-any.whl (82 kB)
+#26 11.76 Downloading sqlalchemy-2.1.9-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl (4.7 MB)
+#26 11.97    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 4.7/4.7 MB 24.7 MB/s eta 0:00:00
+#26 12.04 Downloading starlette-1.10.0-py3-none-any.whl (80 kB)
+#26 12.09 Downloading uvicorn-0.54.0-py3-none-any.whl (87 kB)
+#26 12.15 Downloading psycopg_binary-3.3.9-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.whl (3.9 MB)
+#26 12.33    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 3.9/3.9 MB 23.3 MB/s eta 0:00:00
+#26 12.40 Downloading pydantic_core-2.50.5-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.whl (2.3 MB)
+#26 12.50    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 2.3/2.3 MB 29.7 MB/s eta 0:00:00
+#26 12.55 Downloading annotated_doc-0.0.7-py3-none-any.whl (5.3 kB)
+#26 12.60 Downloading annotated_types-0.8.0-py3-none-any.whl (13 kB)
+#26 12.65 Downloading anyio-4.16.0-py3-none-any.whl (134 kB)
+#26 12.73 Downloading click-8.5.1-py3-none-any.whl (126 kB)
+#26 12.79 Downloading h11-0.16.0-py3-none-any.whl (37 kB)
+#26 12.84 Downloading opentelemetry_api-1.45.2-py3-none-any.whl (60 kB)
+#26 12.90 Downloading python_dotenv-1.2.4-py3-none-any.whl (23 kB)
+#26 12.95 Downloading typing_extensions-4.16.0-py3-none-any.whl (45 kB)
+#26 13.02 Downloading typing_inspection-0.4.5-py3-none-any.whl (14 kB)
+#26 13.07 Downloading mako-1.4.3-py3-none-any.whl (80 kB)
+#26 13.14 Downloading idna-3.20-py3-none-any.whl (69 kB)
+#26 13.26 Downloading markupsafe-3.0.4-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl (22 kB)
+#26 13.30 Building wheels for collected packages: reporterswatch-api
+#26 13.30   Building wheel for reporterswatch-api (pyproject.toml): started
+#26 13.49   Building wheel for reporterswatch-api (pyproject.toml): finished with status 'done'
+#26 13.49   Created wheel for reporterswatch-api: filename=reporterswatch_api-0.1.0-py3-none-any.whl size=6897 sha256=670fa0fb34e2c09701e36e046e82b92b67ae2f9d4015bc7fcc745496e6432fa1
+#26 13.49   Stored in directory: /tmp/pip-ephem-wheel-cache-3l010zcp/wheels/54/1b/b7/aa63e25c8f14f4f2ae7b04e6097bdecb770e455c5c1ee0a600
+#26 13.50 Successfully built reporterswatch-api
+#26 13.53 Installing collected packages: typing-extensions, python-dotenv, psycopg-binary, MarkupSafe, idna, h11, click, annotated-types, annotated-doc, uvicorn, typing-inspection, sqlalchemy, pydantic-core, psycopg, opentelemetry-api, Mako, anyio, starlette, pydantic, alembic, pydantic-settings, fastapi, reporterswatch-api
+#26 16.41 Successfully installed Mako-1.4.3 MarkupSafe-3.0.4 alembic-1.20.1 annotated-doc-0.0.7 annotated-types-0.8.0 anyio-4.16.0 click-8.5.1 fastapi-0.165.0 h11-0.16.0 idna-3.20 opentelemetry-api-1.45.2 psycopg-3.3.9 psycopg-binary-3.3.9 pydantic-2.14.4 pydantic-core-2.50.5 pydantic-settings-2.16.3 python-dotenv-1.2.4 reporterswatch-api-0.1.0 sqlalchemy-2.1.9 starlette-1.10.0 typing-extensions-4.16.0 typing-inspection-0.4.5 uvicorn-0.54.0
+#26 16.41 WARNING: Running pip as the 'root' user can result in broken permissions and conflicting behaviour with the system package manager, possibly rendering your system unusable. It is recommended to use a virtual environment instead: https://pip.pypa.io/warnings/venv. Use the --root-user-action option if you know what you are doing and want to suppress this warning.
+#26 16.62
+#26 16.62 [notice] A new release of pip is available: 25.0.1 -> 26.3
+#26 16.62 [notice] To update, run: pip install --upgrade pip
+#26 DONE 16.8s
+
+#27 [api 6/8] COPY alembic.ini ./
+#27 DONE 0.0s
+
+#28 [api 7/8] COPY migrations ./migrations
+#28 DONE 0.0s
+
+#29 [api 8/8] RUN useradd --create-home appuser
+#29 DONE 0.2s
+
+#30 [api] exporting to image
+#30 exporting layers
+#30 exporting layers 2.6s done
+#30 exporting manifest sha256:6d03f25901e2cca0b2c33ad837b9727b6bfbb06c17587b24c43809acddafe3d3 0.0s done
+#30 exporting config sha256:7d7318c9c3174a5fecdd8c55e40c9f37519ba3f201c321f0ddad0a6565d89ad3 0.0s done
+#30 exporting attestation manifest sha256:5c0680bace838f4c0d1363e047ffbac8ee048494bd33b6c0a5b06e8259fbb0f7 0.0s done
+#30 exporting manifest list sha256:fb7dd771074052bb67e9abcc4a55c84f547771eb262c9cbc10a41b09b7c6ff42 done
+#30 naming to docker.io/library/reporterswatch-sprint01-api:latest done
+#30 unpacking to docker.io/library/reporterswatch-sprint01-api:latest
+#30 unpacking to docker.io/library/reporterswatch-sprint01-api:latest 0.7s done
+#30 DONE 3.4s
+
+#31 [api] resolving provenance for metadata file
+#31 DONE 0.0s
+ reporterswatch-sprint01-api  Built
+ reporterswatch-sprint01-web  Built
+ Network reporterswatch-sprint01_default  Creating
+ Network reporterswatch-sprint01_default  Created
+ Volume reporterswatch-sprint01_postgres_data  Creating
+ Volume reporterswatch-sprint01_postgres_data  Created
+ Container reporterswatch-sprint01-redis-1  Creating
+ Container reporterswatch-sprint01-db-1  Creating
+ Container reporterswatch-sprint01-db-1  Created
+ Container reporterswatch-sprint01-redis-1  Created
+ Container reporterswatch-sprint01-api-1  Creating
+ Container reporterswatch-sprint01-api-1  Created
+ Container reporterswatch-sprint01-web-1  Creating
+ Container reporterswatch-sprint01-web-1  Created
+ Container reporterswatch-sprint01-db-1  Starting
+ Container reporterswatch-sprint01-redis-1  Starting
+ Container reporterswatch-sprint01-redis-1  Started
+ Container reporterswatch-sprint01-db-1  Started
+ Container reporterswatch-sprint01-redis-1  Waiting
+ Container reporterswatch-sprint01-db-1  Waiting
+ Container reporterswatch-sprint01-redis-1  Healthy
+ Container reporterswatch-sprint01-db-1  Healthy
+ Container reporterswatch-sprint01-api-1  Starting
+ Container reporterswatch-sprint01-api-1  Started
+ Container reporterswatch-sprint01-api-1  Waiting
+ Container reporterswatch-sprint01-api-1  Healthy
+ Container reporterswatch-sprint01-web-1  Starting
+ Container reporterswatch-sprint01-web-1  Started
+ Container reporterswatch-sprint01-redis-1  Waiting
+ Container reporterswatch-sprint01-api-1  Waiting
+ Container reporterswatch-sprint01-web-1  Waiting
+ Container reporterswatch-sprint01-db-1  Waiting
+ Container reporterswatch-sprint01-db-1  Healthy
+ Container reporterswatch-sprint01-redis-1  Healthy
+ Container reporterswatch-sprint01-api-1  Healthy
+ Container reporterswatch-sprint01-web-1  Healthy

@@ -1,0 +1,39 @@
+2026-11-25 - actual execution evidence, Windows / Python 3.12.14
+
+Initial dependency installation inside sandbox:
+./.venv/Scripts/python.exe -m pip install fastapi uvicorn sqlalchemy 'psycopg[binary]' alembic pydantic-settings pytest httpx ruff
+FAIL: DNS getaddrinfo failed. Repeated outside sandbox: PASS.
+Initial wheel import FAIL: Windows application control blocked SQLAlchemy native _util_cy DLL.
+./.venv/Scripts/python.exe -m pip install --force-reinstall --no-deps --no-binary sqlalchemy sqlalchemy==2.1.9
+PASS: source-built sqlalchemy-2.1.9-py3-none-any.whl installed.
+
+$env:PYTHONPATH='backend/src'; $env:RW_ENV='test'; $env:RW_DATABASE_URL='sqlite:///./tmp/backend-migration.db'
+./.venv/Scripts/python.exe -m alembic -c backend/alembic.ini revision --autogenerate -m 'Initial users jobs and audit schema'
+PASS: generated 9f6b17364382_initial_users_jobs_and_audit_schema.py (static migration).
+$env:RW_ENV='dev'; Remove-Item Env:RW_DATABASE_URL
+./.venv/Scripts/python.exe -m reporterswatch_api.export_contract contracts
+PASS: contracts/openapi.json, contracts/statuses.json generated from application/enums.
+
+./.venv/Scripts/python.exe -m ruff check backend --fix
+Initial FAIL: long lines; formatting corrected.
+./.venv/Scripts/python.exe -m ruff format backend
+PASS.
+./.venv/Scripts/python.exe -m ruff check backend
+PASS: All checks passed!
+./.venv/Scripts/python.exe -m ruff format --check backend
+PASS: 12 files already formatted (before backend README addition; no Python change).
+
+./.venv/Scripts/python.exe -m pytest -c backend/pyproject.toml backend/tests -vv -o faulthandler_timeout=15
+BLOCKED inside sandbox: asyncio fallback_socketpair accept() hang, traced by faulthandler.
+./.venv/Scripts/python.exe -m pytest -c backend/pyproject.toml backend/tests -q
+First run outside sandbox FAIL: 14 passed, 1 failed, 1 skipped; dev seed test inherited test SQLite URL.
+Fixed test isolation by explicitly supplying PostgreSQL configuration to dev Settings.
+Same command outside sandbox PASS: 15 passed, 1 skipped, 1 warning in 1.41s.
+SKIP: test_postgresql_migration, RW_TEST_DATABASE_URL not set.
+Warning: StarletteDeprecationWarning: httpx TestClient deprecated; future switch to httpx2 pending.
+
+Covered: health 200/readiness503 on failed dependency; readiness200 with working injected dependency;
+SQLite actual SELECT 1 + driver exception redaction path; empty demo jobs and missing sensitive/mutation routes;
+versioned OpenAPI/status exact match; retention boundaries; invalid config; production disabled;
+SQLite migration upgrade/downgrade; idempotent disabled dev identity seeding.
+No actual PostgreSQL, Docker startup, MFA, media anonymization, quality or latency claims made here.

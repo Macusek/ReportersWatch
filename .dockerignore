@@ -1,0 +1,17 @@
+.git
+.venv*
+**/__pycache__
+**/*.egg-info
+frontend/node_modules
+frontend/dist
+frontend/test-results
+reports
+tmp
+tools
+.env
+**/.env
+.env.*
+**/.env.*
+secrets
+**/*.key
+**/*.pem

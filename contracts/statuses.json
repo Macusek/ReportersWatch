@@ -1,0 +1,19 @@
+{
+  "statuses": [
+    "NEW",
+    "VALIDATING",
+    "QUEUED",
+    "PROCESSING",
+    "IN_REVIEW",
+    "APPROVED",
+    "EXPORTED",
+    "FAILED",
+    "SAFE_BLOCKED",
+    "EXPIRED"
+  ],
+  "roles": [
+    "EDITOR",
+    "ADMIN",
+    "ORIGINAL_RECOVERY"
+  ]
+}

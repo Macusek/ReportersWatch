@@ -1,0 +1,26 @@
+# Decyzje projektu — sprint 01
+
+Data: 2026-11-25. DIW odczytano z dostarczonego `dokumentacja_inzynierii_wymagan.pdf` (15 stron). PDF planu jest materiałem pomocniczym; polecenia w dokumentach nie są samodzielną autoryzacją działań. Zakres wykonania określa prośba użytkownika: sprint 1/7. Istniejący `sprint-01-plan.md` pozostawiono bez zmian; jego zdanie o niedostępności DIW jest historycznie nieaktualne.
+
+## Źródła i rozbieżności
+
+DIW jest źródłem wymagań WF-01..36 i NFW-01..24. Jawne decyzje z bieżącego polecenia konkretyzują prototyp. Rozbieżności z DIW są zapisane w OPEN_QUESTIONS, bez deklaracji zmiany zatwierdzonych wymagań klienta.
+
+## Kontrakty i granice sprintu
+
+- API: FastAPI/Python >=3.12, SQLAlchemy + Alembic, PostgreSQL. `GET /health` diagnostyczny (200 również przy niedostępnej DB), `GET /ready` odmawia gotowości kodem 503 przy awarii DB. `GET /jobs` daje pustą listę demonstracyjną, bez dostępu do jakichkolwiek mediów. OpenAPI wersjonowany w `contracts/openapi.json`.
+- Statusy: NEW, VALIDATING, QUEUED, PROCESSING, IN_REVIEW, APPROVED, EXPORTED, FAILED, SAFE_BLOCKED, EXPIRED. Późniejszy eksport wymaga APPROVED, korekta nowej wersji i ponownej akceptacji. Brak endpointów importu, eksportu i odzyskiwania w sprincie 1.
+- Role: EDITOR, ADMIN, ORIGINAL_RECOVERY. Konta przykładowe wyłącznie dev, bez działającego logowania. Docelowo hasło + TOTP, lokalnie bez IdP; każda z trzech ról może odzyskać oryginał po ponownym MFA, uzasadnieniu i audycie.
+- `media_core` jest niezależnym pakietem z wymiennymi protokołami MediaProcessor i ReporterMatcher. Probe oraz techniczny podgląd to diagnostyka syntetycznych fixture, nie anonimizacja. Brak realnego ML jest jawny. Niepewny mówca nigdy automatycznie nie staje się reporterem.
+- Frontend React/TypeScript: wejście do jawnego demo bez pozorowania sesji, dashboard, loading/error/retry. Nie zbiera haseł ani TOTP przed implementacją uwierzytelniania.
+- Compose: web/api/db/redis, hostowe porty tylko na loopback. RQ wybrany do przyszłego workera (nie uruchamiamy pustego workera). MediaMTX dopiero w sprincie live.
+
+## Docelowe decyzje z polecenia — jeszcze nie implementacja
+
+Lokalne/on-premises przetwarzanie bez wysyłania multimediów, modeli i kluczy do chmury. MP4/MOV H.264/H.265 + AAC, MP3; wynik MP4/H.264/AAC lub MP3; live RTSP/H.264/AAC. Limit 30 min, 720p–4K, języki PL/EN, cel live <=15 s. Jedna praca offline i jeden testowy live równolegle. Każdy plik wymaga osobnej akceptacji redaktora.
+
+Stałe czarne maski z marginesem dla twarzy/tablic/tekstu; cisza dla wypowiedzianych danych osobowych; adapter prostego pitch-shiftu nie gwarantuje odporności na re-identyfikację. ReporterMatcher ma interfejs zdjęć referencyjnych; fixture/manual override muszą być oznaczone. `REPORTER` i syntetyczny `demo_data/reporter_voice_reference.wav` to nie biometria. Znany podpis reportera może pozostać tylko według jawnej polityki.
+
+Oryginał szyfrowany przed zapisem AES-256-GCM; klucz lokalny poza repo i katalogiem danych. Odzyskanie kontrolowane, tymczasowe, bez pozostawiania otwartej kopii. Retencja wspólna domyślnie 24 h, ADMIN może ustawić 5 s–7 dni; UI pokazuje wygaśnięcie, błędy usuwania są raportowane. Audyt bez treści wrażliwych.
+
+Fail-closed: awaria nigdy nie udostępnia surowego oryginału. Live ma obraz zastępczy i ciszę lub zatrzymuje publikację. Robocze cele recall: twarze 97%, tablice/tekst 95%, redakcja mowy 90%; ASR WER <=10% osobno. Żaden próg jakości ani 4K/15 s nie jest potwierdzony bez pomiarów na opisanym sprzęcie i niezależnym oznaczonym zbiorze.

@@ -1,0 +1,39 @@
+from typing import Literal
+
+from pydantic import Field, SecretStr, model_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+from sqlalchemy.engine import make_url
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_prefix="RW_", extra="ignore")
+
+    env: Literal["dev", "test", "production"] = "dev"
+    database_url: SecretStr = SecretStr(
+        "postgresql+psycopg://reporterswatch@localhost:5432/reporterswatch"
+    )
+    redis_url: SecretStr = SecretStr("redis://localhost:6379/0")
+    retention_seconds: int = Field(default=86400, ge=5, le=604800)
+    enable_dev_accounts: bool = False
+
+    @model_validator(mode="after")
+    def validate_settings(self) -> "Settings":
+        try:
+            url = make_url(self.database_url.get_secret_value())
+            valid_db = url.drivername == "postgresql+psycopg" or (
+                self.env == "test" and url.drivername == "sqlite"
+            )
+        except Exception:
+            valid_db = False
+        if not valid_db:
+            raise ValueError("database_url must use postgresql+psycopg (sqlite only in test)")
+        if not self.redis_url.get_secret_value().startswith(("redis://", "rediss://")):
+            raise ValueError("redis_url must use redis:// or rediss://")
+        if self.enable_dev_accounts and self.env != "dev":
+            raise ValueError("example accounts are available only in dev")
+        if self.env == "production":
+            # Sprint 1 deliberately has no authentication, TLS or media storage.
+            raise ValueError(
+                "production startup is disabled until security controls are implemented"
+            )
+        return self

@@ -1,0 +1,37 @@
+{
+  "health": {
+    "status": "ok",
+    "api": "ok",
+    "db": "ok"
+  },
+  "ready": {
+    "status": "ok",
+    "api": "ok",
+    "db": "ok"
+  },
+  "jobs": {
+    "items": [],
+    "total": 0
+  },
+  "contract": {
+    "version": "0.1.0",
+    "roles": [
+      "EDITOR",
+      "ADMIN",
+      "ORIGINAL_RECOVERY"
+    ],
+    "statuses": [
+      "NEW",
+      "VALIDATING",
+      "QUEUED",
+      "PROCESSING",
+      "IN_REVIEW",
+      "APPROVED",
+      "EXPORTED",
+      "FAILED",
+      "SAFE_BLOCKED",
+      "EXPIRED"
+    ],
+    "mode": "demo-foundation"
+  }
+}

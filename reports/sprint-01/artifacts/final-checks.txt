@@ -1,0 +1,19 @@
+Final validation summary, actual commands executed 2026-11-25 Europe/Warsaw:
+
+.venv/Scripts/python.exe -m ruff check backend media_core demo_data
+EXIT 0: All checks passed!
+.venv/Scripts/python.exe -m ruff format --check backend media_core demo_data
+EXIT 0: 22 files already formatted
+docker compose config --quiet
+EXIT 0 (no output)
+git diff --check
+EXIT 0 (new untracked files are not covered; no HEAD exists)
+Markdown local link existence check for README, architecture, report, demo-script
+Missing markdown links: []
+
+Detailed test evidence:
+backend-docker-tests.log: 16 passed, 1 deprecation warning, zero skipped.
+media-docker-tests.log: 19 passed, zero skipped (actual FFmpeg/FFprobe).
+frontend-validation.txt: 6 component tests passed, 3 browser tests passed.
+Compose final up --build -d --wait --wait-timeout 240: exit0.
+GitHub Actions remote run: NOT EXECUTED.

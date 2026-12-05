@@ -1,0 +1,52 @@
+Media validation, 2026-11-25, Windows x64, Python 3.12 bundled runtime.
+
+FAIL (environment, before retry):
+  ./.venv-media/Scripts/python.exe -m pip install -e './media_core[dev]' static-ffmpeg
+  Default sandbox DNS denied pypi lookup (getaddrinfo). Same command with approved
+  escalated network completed successfully. static-ffmpeg is only local validation
+  tooling, not an application dependency.
+
+PASS dependency install:
+  bundled python -m venv .venv-media
+  ./.venv-media/Scripts/python.exe -m pip install -e './media_core[dev]' static-ffmpeg
+  Installed pydantic 2.14.4, pytest 9.2.0, ruff 0.17.6.
+
+PASS local tool acquisition (ignored tools/bin, no media sent remotely):
+  ./.venv-media/Scripts/python.exe -c "from static_ffmpeg.run import get_or_fetch_platform_executables_else_raise; print(get_or_fetch_platform_executables_else_raise(download_dir='tools/bin/win32'))"
+  Download source: https://github.com/zackees/ffmpeg_bins/raw/main/v8.0/win32.zip
+  Actual binary: FFmpeg 8.0.1-essentials_build-www.gyan.dev, GPL/version3,
+  libx264/libmp3lame. Review build licensing before redistribution.
+
+For subsequent commands:
+  $env:RW_FFMPEG = (Resolve-Path tools/bin/win32/ffmpeg.exe).Path
+  $env:RW_FFPROBE = (Resolve-Path tools/bin/win32/ffprobe.exe).Path
+
+PASS ./.venv-media/Scripts/python.exe demo_data/generate.py
+  Generated synthetic MP4/MOV H264 AAC 1280x720/10FPS, 2 seconds; MP3/WAV 1 second.
+PASS ./.venv-media/Scripts/python.exe -m media_core probe demo_data/synthetic.mp4
+PASS ./.venv-media/Scripts/python.exe -m media_core probe demo_data/synthetic.mov
+PASS ./.venv-media/Scripts/python.exe -m media_core probe demo_data/synthetic.mp3
+  Actual JSON in probe-mp4.json, probe-mov.json, probe-mp3.json in this directory.
+
+Initial test run: FAIL 1, PASS 17, SKIP 1. Windows Path normalized URL separators;
+  fixed URL-scheme validation before local path resolution. FFprobe integration
+  initially skipped because binaries were not yet installed.
+Initial lint: FAIL 5 auto-fixable import/__all__ ordering issues; fixed.
+
+PASS ./.venv-media/Scripts/python.exe -m pytest media_core/tests -q
+  19 passed in 0.92s, zero skipped. Includes real probe and preview decoding for
+  all three fixture formats; malformed metadata, timeout, unavailable binary,
+  unsupported codecs/duration/resolution, no raw source output from demo adapter.
+PASS ./.venv-media/Scripts/python.exe -m ruff check media_core demo_data
+  All checks passed!
+PASS ./.venv-media/Scripts/python.exe -m ruff format --check media_core demo_data
+  9 files already formatted.
+
+PASS ./.venv-media/Scripts/python.exe -m media_core preview demo_data/synthetic.mp4 reports/sprint-01/artifacts/synthetic-frame.png --synthetic-fixture
+PASS ./.venv-media/Scripts/python.exe -m media_core preview demo_data/synthetic.mov reports/sprint-01/artifacts/synthetic-mov-frame.png --synthetic-fixture
+PASS ./.venv-media/Scripts/python.exe -m media_core preview demo_data/synthetic.mp3 reports/sprint-01/artifacts/synthetic-audio.wav --synthetic-fixture
+  These are raw diagnostic previews of SYNTHETIC fixtures, not anonymized output.
+
+NOT MEASURED: detection recall, ASR WER, voice transformation resistance,
+  4K processing, RTSP latency. No models, OCR/ASR, tracking or anonymization
+  implemented in sprint 1. DemoMediaProcessor blocks output with SAFE_BLOCKED.

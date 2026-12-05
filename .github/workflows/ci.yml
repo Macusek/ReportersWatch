@@ -1,0 +1,83 @@
+name: sprint-foundation
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  python:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: reporterswatch
+          # Disposable runner DB only. Never use trust for a deployed database.
+          POSTGRES_HOST_AUTH_METHOD: trust
+          POSTGRES_DB: reporterswatch
+        ports: ['127.0.0.1:5432:5432']
+        options: >-
+          --health-cmd 'pg_isready -U reporterswatch -d reporterswatch'
+          --health-interval 5s --health-timeout 3s --health-retries 20
+    env:
+      RW_TEST_DATABASE_URL: postgresql+psycopg://reporterswatch@localhost:5432/reporterswatch
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - run: python -m pip install -e './backend[dev]' -e './media_core[dev]'
+      - run: python demo_data/generate.py
+      - run: python scripts/configure_dev.py
+      - run: ruff check backend media_core demo_data scripts
+      - run: ruff format --check backend media_core demo_data scripts
+      - run: pytest backend/tests media_core/tests -ra
+      - run: docker compose config --quiet
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+        working-directory: frontend
+      - run: npm run api:check && npm run lint && npm run test && npm run build
+        working-directory: frontend
+      - run: npx playwright install --with-deps chromium
+        working-directory: frontend
+      - run: npm run test:e2e
+        working-directory: frontend
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: web-smoke
+          path: |
+            frontend/test-results
+            reports/sprint-01/artifacts/*.png
+  compose:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python scripts/configure_dev.py
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: docker compose up --build -d --wait --wait-timeout 240
+      - run: curl --fail http://127.0.0.1:8001/ready && curl --fail http://127.0.0.1:8081/api/jobs
+      - run: npm ci && npx playwright install --with-deps chromium
+        working-directory: frontend
+      - run: npx playwright test e2e/integration.spec.ts
+        working-directory: frontend
+        env:
+          RW_E2E_BASE_URL: http://127.0.0.1:8081
+      - run: docker compose logs --no-color
+        if: failure()
+      - run: docker compose down
+        if: always()

@@ -1,0 +1,322 @@
+ redis Pulling
+ d1851ff947af Pulling fs layer
+ 7c0ab5b58d6e Pulling fs layer
+ 9ebcd7b2727e Pulling fs layer
+ 72763e7e2d5b Pulling fs layer
+ 4f4fb700ef54 Pulling fs layer
+ 4bda9ae471e2 Pulling fs layer
+ 710f3da1112f Pulling fs layer
+ 4f4fb700ef54 Already exists
+ 7c0ab5b58d6e Download complete
+ d1851ff947af Download complete
+ 9ebcd7b2727e Download complete
+ 72763e7e2d5b Download complete
+ 4bda9ae471e2 Downloading [========>                                          ]  2.097MB/12.02MB
+ 710f3da1112f Downloading [=============>                                     ]  1.049MB/3.794MB
+ 4bda9ae471e2 Downloading [=================>                                 ]  4.194MB/12.02MB
+ 4bda9ae471e2 Downloading [=====================>                             ]  5.243MB/12.02MB
+ 710f3da1112f Downloading [===========================>                       ]  2.097MB/3.794MB
+ 710f3da1112f Downloading [=========================================>         ]  3.146MB/3.794MB
+ 4bda9ae471e2 Downloading [==========================>                        ]  6.291MB/12.02MB
+ 710f3da1112f Download complete
+ 4bda9ae471e2 Downloading [==================================>                ]  8.389MB/12.02MB
+ 710f3da1112f Extracting 1 s
+ 4bda9ae471e2 Downloading [===============================================>   ]  11.53MB/12.02MB
+ 710f3da1112f Extracting 1 s
+ 4bda9ae471e2 Download complete
+ 7c0ab5b58d6e Extracting 1 s
+ 9ebcd7b2727e Pull complete
+ 710f3da1112f Pull complete
+ 7c0ab5b58d6e Pull complete
+ 4bda9ae471e2 Extracting 1 s
+ 4bda9ae471e2 Extracting 1 s
+ 4f4fb700ef54 Pull complete
+ d1851ff947af Pull complete
+ 72763e7e2d5b Pull complete
+ 4bda9ae471e2 Pull complete
+ redis Pulled
+#1 [internal] load local bake definitions
+#1 reading from stdin 1.07kB 0.0s done
+#1 DONE 0.0s
+
+#2 [web internal] load build definition from Dockerfile
+#2 transferring dockerfile: 271B done
+#2 DONE 0.0s
+
+#3 [api internal] load build definition from Dockerfile
+#3 transferring dockerfile: 376B done
+#3 DONE 0.0s
+
+#4 [web internal] load metadata for docker.io/library/node:24-alpine
+#4 ...
+
+#5 [web internal] load metadata for docker.io/library/nginx:1.28-alpine
+#5 DONE 1.5s
+
+#6 [api internal] load metadata for docker.io/library/python:3.12-slim
+#6 DONE 1.6s
+
+#4 [web internal] load metadata for docker.io/library/node:24-alpine
+#4 DONE 1.6s
+
+#7 [api internal] load .dockerignore
+#7 transferring context: 2B done
+#7 DONE 0.0s
+
+#8 [web internal] load .dockerignore
+#8 transferring context: 89B done
+#8 DONE 0.0s
+
+#9 [web stage-1 1/3] FROM docker.io/library/nginx:1.28-alpine@sha256:a8b39bd9cf0f83869a2162827a0caf6137ddf759d50a171451b335cecc87d236
+#9 resolve docker.io/library/nginx:1.28-alpine@sha256:a8b39bd9cf0f83869a2162827a0caf6137ddf759d50a171451b335cecc87d236 0.0s done
+#9 ...
+
+#10 [web internal] load build context
+#10 transferring context: 25.40kB 0.0s done
+#10 DONE 0.1s
+
+#11 [api internal] load build context
+#11 transferring context: 40.35kB 0.0s done
+#11 DONE 0.1s
+
+#12 [api 1/8] FROM docker.io/library/python:3.12-slim@sha256:191083cdf6c7bda8c76158983163ead5d5cf7b77cf3033e805bb0f5296f51b4b
+#12 resolve docker.io/library/python:3.12-slim@sha256:191083cdf6c7bda8c76158983163ead5d5cf7b77cf3033e805bb0f5296f51b4b 0.0s done
+#12 DONE 0.2s
+
+#9 [web stage-1 1/3] FROM docker.io/library/nginx:1.28-alpine@sha256:a8b39bd9cf0f83869a2162827a0caf6137ddf759d50a171451b335cecc87d236
+#9 DONE 0.3s
+
+#13 [web build 1/6] FROM docker.io/library/node:24-alpine@sha256:116b800c3754b440ee0aa3ed2f20f5bf3d99a554bfd9adeea09ea8017f6e85f5
+#13 resolve docker.io/library/node:24-alpine@sha256:116b800c3754b440ee0aa3ed2f20f5bf3d99a554bfd9adeea09ea8017f6e85f5 0.0s done
+#13 sha256:86781d25d3989ead8f09c45716da0159c1dd0be2c753a51f15b6c60f4b9a97db 0B / 57.42MB 0.2s
+#13 sha256:86781d25d3989ead8f09c45716da0159c1dd0be2c753a51f15b6c60f4b9a97db 3.15MB / 57.42MB 0.8s
+#13 sha256:7bb632bc9bd793a348866a7dd7920cf89dfc87205c6d38cda182ea6d8065b8e5 0B / 442B 0.2s
+#13 sha256:7eb569707982863466c2b0bcfddda86fb4842fccfaec088d1354f6a29e2856bb 0B / 1.26MB 0.2s
+#13 sha256:86781d25d3989ead8f09c45716da0159c1dd0be2c753a51f15b6c60f4b9a97db 6.29MB / 57.42MB 1.1s
+#13 sha256:7bb632bc9bd793a348866a7dd7920cf89dfc87205c6d38cda182ea6d8065b8e5 442B / 442B 0.3s done
+#13 sha256:86781d25d3989ead8f09c45716da0159c1dd0be2c753a51f15b6c60f4b9a97db 9.44MB / 57.42MB 1.5s
+#13 sha256:7eb569707982863466c2b0bcfddda86fb4842fccfaec088d1354f6a29e2856bb 1.05MB / 1.26MB 0.8s
+#13 sha256:7eb569707982863466c2b0bcfddda86fb4842fccfaec088d1354f6a29e2856bb 1.26MB / 1.26MB 0.8s done
+#13 sha256:86781d25d3989ead8f09c45716da0159c1dd0be2c753a51f15b6c60f4b9a97db 13.63MB / 57.42MB 2.1s
+#13 sha256:86781d25d3989ead8f09c45716da0159c1dd0be2c753a51f15b6c60f4b9a97db 16.78MB / 57.42MB 2.4s
+#13 sha256:86781d25d3989ead8f09c45716da0159c1dd0be2c753a51f15b6c60f4b9a97db 19.92MB / 57.42MB 2.7s
+#13 sha256:86781d25d3989ead8f09c45716da0159c1dd0be2c753a51f15b6c60f4b9a97db 23.07MB / 57.42MB 3.3s
+#13 ...
+
+#12 [api 1/8] FROM docker.io/library/python:3.12-slim@sha256:191083cdf6c7bda8c76158983163ead5d5cf7b77cf3033e805bb0f5296f51b4b
+#12 sha256:286d8c291daa64125703b22c3d009462bcae0b630eaa16ad5b934502c4917233 248B / 248B 0.2s done
+#12 sha256:e3e428093f5e80791498526d73a46eabf0e69575dc10897cf47aa99120e41712 12.12MB / 12.12MB 1.0s done
+#12 sha256:30cf67d7101c07c55eef20970bc403fbde5f8600c2c4c38b4881a2da4fffb0b6 1.29MB / 1.29MB 0.9s done
+#12 sha256:40748add9f4f6f944f334cbfc286590d6e93f60fb06f6ee7ffa1b894080ad861 29.84MB / 29.84MB 3.8s done
+#12 DONE 4.1s
+
+#13 [web build 1/6] FROM docker.io/library/node:24-alpine@sha256:116b800c3754b440ee0aa3ed2f20f5bf3d99a554bfd9adeea09ea8017f6e85f5
+#13 sha256:86781d25d3989ead8f09c45716da0159c1dd0be2c753a51f15b6c60f4b9a97db 26.21MB / 57.42MB 3.8s
+#13 sha256:86781d25d3989ead8f09c45716da0159c1dd0be2c753a51f15b6c60f4b9a97db 29.36MB / 57.42MB 4.2s
+#13 sha256:86781d25d3989ead8f09c45716da0159c1dd0be2c753a51f15b6c60f4b9a97db 33.55MB / 57.42MB 4.8s
+#13 sha256:86781d25d3989ead8f09c45716da0159c1dd0be2c753a51f15b6c60f4b9a97db 36.70MB / 57.42MB 5.1s
+#13 ...
+
+#12 [api 1/8] FROM docker.io/library/python:3.12-slim@sha256:191083cdf6c7bda8c76158983163ead5d5cf7b77cf3033e805bb0f5296f51b4b
+#12 extracting sha256:40748add9f4f6f944f334cbfc286590d6e93f60fb06f6ee7ffa1b894080ad861 1.7s done
+#12 DONE 5.8s
+
+#9 [web stage-1 1/3] FROM docker.io/library/nginx:1.28-alpine@sha256:a8b39bd9cf0f83869a2162827a0caf6137ddf759d50a171451b335cecc87d236
+#9 sha256:0151c82f84a9c78800cb330f93f88d6ffe39f030ec9a60dbc0a12c4c7109536c 20.25MB / 20.25MB 4.0s done
+#9 sha256:98104829f3fe8d2ead9a69b1f56c1f98955fd2b5933f089301331bb1f349683b 1.40kB / 1.40kB 0.4s done
+#9 sha256:44fa0a5a779fdf3b85972e8dfb3b2755a72a97290b682794f57212d88fa3a631 1.21kB / 1.21kB 0.2s done
+#9 sha256:8f7c784e247120771f7bdb83b2ab8e17af75af4858332b63e0ed40610f5a9b59 405B / 405B 0.2s done
+#9 sha256:d631a49fb4f72e5bc609d0af4ce6d3ed054498068dc16c730be6b4e37c4a7f6c 956B / 956B 0.2s done
+#9 sha256:e914c6e98e37815624beb8c5043be292f121898059d4d50c0709bc4da661f685 626B / 626B 0.4s done
+#9 sha256:1d9cbdb003be4f77dc59400a5eb400afcac245934b539c7bffe52abae7720f3c 1.83MB / 1.83MB 1.6s done
+#9 sha256:589002ba0eaed121a1dbf42f6648f29e5be55d5c8a6ee0f8eaa0285cc21ac153 3.86MB / 3.86MB 0.9s done
+#9 extracting sha256:589002ba0eaed121a1dbf42f6648f29e5be55d5c8a6ee0f8eaa0285cc21ac153 0.2s done
+#9 extracting sha256:1d9cbdb003be4f77dc59400a5eb400afcac245934b539c7bffe52abae7720f3c 0.2s done
+#9 extracting sha256:e914c6e98e37815624beb8c5043be292f121898059d4d50c0709bc4da661f685 0.1s done
+#9 extracting sha256:d631a49fb4f72e5bc609d0af4ce6d3ed054498068dc16c730be6b4e37c4a7f6c 0.0s done
+#9 extracting sha256:8f7c784e247120771f7bdb83b2ab8e17af75af4858332b63e0ed40610f5a9b59 0.0s done
+#9 extracting sha256:44fa0a5a779fdf3b85972e8dfb3b2755a72a97290b682794f57212d88fa3a631 0.0s done
+#9 extracting sha256:98104829f3fe8d2ead9a69b1f56c1f98955fd2b5933f089301331bb1f349683b 0.0s done
+#9 extracting sha256:0151c82f84a9c78800cb330f93f88d6ffe39f030ec9a60dbc0a12c4c7109536c
+#9 extracting sha256:0151c82f84a9c78800cb330f93f88d6ffe39f030ec9a60dbc0a12c4c7109536c 1.0s done
+#9 DONE 6.6s
+
+#14 [web stage-1 2/3] COPY nginx.conf /etc/nginx/conf.d/default.conf
+#14 DONE 0.3s
+
+#12 [api 1/8] FROM docker.io/library/python:3.12-slim@sha256:191083cdf6c7bda8c76158983163ead5d5cf7b77cf3033e805bb0f5296f51b4b
+#12 extracting sha256:30cf67d7101c07c55eef20970bc403fbde5f8600c2c4c38b4881a2da4fffb0b6 0.2s done
+#12 extracting sha256:e3e428093f5e80791498526d73a46eabf0e69575dc10897cf47aa99120e41712 0.9s done
+#12 extracting sha256:286d8c291daa64125703b22c3d009462bcae0b630eaa16ad5b934502c4917233 0.0s done
+#12 DONE 6.9s
+
+#15 [api 2/8] WORKDIR /app
+#15 DONE 0.0s
+
+#16 [api 3/8] COPY pyproject.toml ./
+#16 DONE 0.0s
+
+#13 [web build 1/6] FROM docker.io/library/node:24-alpine@sha256:116b800c3754b440ee0aa3ed2f20f5bf3d99a554bfd9adeea09ea8017f6e85f5
+#13 sha256:86781d25d3989ead8f09c45716da0159c1dd0be2c753a51f15b6c60f4b9a97db 57.42MB / 57.42MB 6.5s done
+#13 extracting sha256:86781d25d3989ead8f09c45716da0159c1dd0be2c753a51f15b6c60f4b9a97db
+#13 ...
+
+#17 [api 4/8] COPY src ./src
+#17 DONE 0.0s
+
+#18 [api 5/8] RUN pip install --no-cache-dir .
+#18 ...
+
+#13 [web build 1/6] FROM docker.io/library/node:24-alpine@sha256:116b800c3754b440ee0aa3ed2f20f5bf3d99a554bfd9adeea09ea8017f6e85f5
+#13 extracting sha256:86781d25d3989ead8f09c45716da0159c1dd0be2c753a51f15b6c60f4b9a97db 1.3s done
+#13 DONE 8.3s
+
+#13 [web build 1/6] FROM docker.io/library/node:24-alpine@sha256:116b800c3754b440ee0aa3ed2f20f5bf3d99a554bfd9adeea09ea8017f6e85f5
+#13 extracting sha256:7eb569707982863466c2b0bcfddda86fb4842fccfaec088d1354f6a29e2856bb 0.1s done
+#13 extracting sha256:7bb632bc9bd793a348866a7dd7920cf89dfc87205c6d38cda182ea6d8065b8e5 0.0s done
+#13 DONE 8.3s
+
+#19 [web build 2/6] WORKDIR /app
+#19 DONE 0.1s
+
+#18 [api 5/8] RUN pip install --no-cache-dir .
+#18 ...
+
+#20 [web build 3/6] COPY package*.json ./
+#20 DONE 0.0s
+
+#21 [web build 4/6] RUN npm ci
+#21 0.748 npm error code EUSAGE
+#21 0.756 npm error
+#21 0.756 npm error The `npm ci` command can only install with an existing package-lock.json or
+#21 0.756 npm error npm-shrinkwrap.json with lockfileVersion >= 1. Run an install with npm@5 or
+#21 0.756 npm error later to generate a package-lock.json file, then try again.
+#21 0.756 npm error
+#21 0.756 npm error Clean install a project
+#21 0.756 npm error
+#21 0.756 npm error Usage:
+#21 0.756 npm error npm ci
+#21 0.756 npm error
+#21 0.756 npm error Options:
+#21 0.756 npm error [--install-strategy <hoisted|nested|shallow|linked>] [--legacy-bundling]
+#21 0.756 npm error [--global-style] [--omit <dev|optional|peer> [--omit <dev|optional|peer> ...]]
+#21 0.756 npm error [--include <prod|dev|optional|peer> [--include <prod|dev|optional|peer> ...]]
+#21 0.756 npm error [--strict-peer-deps] [--foreground-scripts] [--ignore-scripts]
+#21 0.756 npm error [--allow-directory <all|none|root>] [--allow-file <all|none|root>]
+#21 0.756 npm error [--allow-git <all|none|root>] [--allow-remote <all|none|root>]
+#21 0.756 npm error [--allow-scripts <package-list> [--allow-scripts <package-list> ...]]
+#21 0.756 npm error [--strict-allow-scripts] [--dangerously-allow-all-scripts] [--no-audit]
+#21 0.756 npm error [--no-bin-links] [--no-fund] [--dry-run]
+#21 0.756 npm error [-w|--workspace <workspace-name> [-w|--workspace <workspace-name> ...]]
+#21 0.756 npm error [--workspaces] [--include-workspace-root] [--install-links]
+#21 0.756 npm error
+#21 0.756 npm error   --install-strategy
+#21 0.756 npm error     Sets the strategy for installing packages in node_modules.
+#21 0.756 npm error
+#21 0.756 npm error   --legacy-bundling
+#21 0.756 npm error     Instead of hoisting package installs in `node_modules`, install packages
+#21 0.756 npm error
+#21 0.756 npm error   --global-style
+#21 0.756 npm error     Only install direct dependencies in the top level `node_modules`,
+#21 0.756 npm error
+#21 0.756 npm error   --omit
+#21 0.756 npm error     Dependency types to omit from the installation tree on disk.
+#21 0.756 npm error
+#21 0.756 npm error   --include
+#21 0.756 npm error     Option that allows for defining which types of dependencies to install.
+#21 0.756 npm error
+#21 0.756 npm error   --strict-peer-deps
+#21 0.756 npm error     If set to `true`, and `--legacy-peer-deps` is not set, then _any_
+#21 0.756 npm error
+#21 0.756 npm error   --foreground-scripts
+#21 0.756 npm error     Run all build scripts (ie, `preinstall`, `install`, and
+#21 0.756 npm error
+#21 0.756 npm error   --ignore-scripts
+#21 0.756 npm error     If true, npm does not run scripts specified in package.json files.
+#21 0.756 npm error
+#21 0.756 npm error   --allow-directory
+#21 0.756 npm error     Limits the ability for npm to install dependencies from directories.
+#21 0.756 npm error
+#21 0.756 npm error   --allow-file
+#21 0.756 npm error     Limits the ability for npm to install dependencies from tarball files.
+#21 0.756 npm error
+#21 0.756 npm error   --allow-git
+#21 0.756 npm error     Limits the ability for npm to fetch dependencies from git references.
+#21 0.756 npm error
+#21 0.756 npm error   --allow-remote
+#21 0.756 npm error     Limits the ability for npm to fetch dependencies from urls.
+#21 0.756 npm error
+#21 0.756 npm error   --allow-scripts
+#21 0.756 npm error     Comma-separated list of packages whose install-time lifecycle scripts
+#21 0.756 npm error
+#21 0.756 npm error   --strict-allow-scripts
+#21 0.756 npm error     If `true`, turn the install-script policy from a warning into a hard
+#21 0.756 npm error
+#21 0.756 npm error   --dangerously-allow-all-scripts
+#21 0.756 npm error     If `true`, bypass the `allowScripts` policy entirely and run every
+#21 0.756 npm error
+#21 0.756 npm error   --audit
+#21 0.756 npm error     When "true" submit audit reports alongside the current npm command to the
+#21 0.756 npm error
+#21 0.756 npm error   --bin-links
+#21 0.756 npm error     Tells npm to create symlinks (or `.cmd` shims on Windows) for package
+#21 0.756 npm error
+#21 0.756 npm error   --fund
+#21 0.756 npm error     When "true" displays the message at the end of each `npm install`
+#21 0.756 npm error
+#21 0.756 npm error   --dry-run
+#21 0.756 npm error     Indicates that you don't want npm to make any changes and that it should
+#21 0.756 npm error
+#21 0.756 npm error   -w|--workspace
+#21 0.756 npm error     Enable running a command in the context of the configured workspaces of the
+#21 0.756 npm error
+#21 0.756 npm error   --workspaces
+#21 0.756 npm error     Set to true to run the command in the context of **all** configured
+#21 0.756 npm error
+#21 0.756 npm error   --include-workspace-root
+#21 0.756 npm error     Include the workspace root when workspaces are enabled for a command.
+#21 0.756 npm error
+#21 0.756 npm error   --install-links
+#21 0.756 npm error     When set file: protocol dependencies will be packed and installed as
+#21 0.756 npm error
+#21 0.756 npm error
+#21 0.756 npm error aliases: clean-install, ic, install-clean, isntall-clean
+#21 0.756 npm error
+#21 0.756 npm error Run "npm help ci" for more info
+#21 0.758 npm error A complete log of this run can be found in: /root/.npm/_logs/2026-11-25T21_06_13_437Z-debug-0.log
+#21 ERROR: process "/bin/sh -c npm ci" did not complete successfully: exit code: 1
+
+#18 [api 5/8] RUN pip install --no-cache-dir .
+#18 1.914 Processing /app
+#18 1.919   Installing build dependencies: started
+#18 CANCELED
+------
+ > [web build 4/6] RUN npm ci:
+0.756 npm error     Include the workspace root when workspaces are enabled for a command.
+0.756 npm error
+0.756 npm error   --install-links
+0.756 npm error     When set file: protocol dependencies will be packed and installed as
+0.756 npm error
+0.756 npm error
+0.756 npm error aliases: clean-install, ic, install-clean, isntall-clean
+0.756 npm error
+0.756 npm error Run "npm help ci" for more info
+0.758 npm error A complete log of this run can be found in: /root/.npm/_logs/2026-11-25T21_06_13_437Z-debug-0.log
+------
+Dockerfile:4
+
+--------------------
+
+   2 |     WORKDIR /app
+
+   3 |     COPY package*.json ./
+
+   4 | >>> RUN npm ci
+
+   5 |     COPY . .
+
+   6 |     RUN npm run build
+
+--------------------
+
+target web: failed to solve: process "/bin/sh -c npm ci" did not complete successfully: exit code: 1
