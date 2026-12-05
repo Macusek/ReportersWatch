@@ -1,0 +1,9 @@
+============================= test session starts ==============================
+platform linux -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0
+rootdir: /app/media_core
+configfile: pyproject.toml
+collected 19 items
+
+media_core/tests/test_media.py ...................                       [100%]
+
+============================== 19 passed in 0.97s ==============================

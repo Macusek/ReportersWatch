@@ -1,0 +1,5 @@
+unknown shorthand flag: 'U' in -U
+
+Usage:  docker create [OPTIONS] IMAGE [COMMAND] [ARG...]
+
+Run 'docker create --help' for more information

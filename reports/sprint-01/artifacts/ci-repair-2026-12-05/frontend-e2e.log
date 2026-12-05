@@ -1,0 +1,21 @@
+
+> reporterswatch-web@0.1.0 test:e2e
+> playwright test
+
+
+Running 3 tests using 2 workers
+
+(node:24888) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:11268) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 1 e2e\integration.spec.ts:3:1 › real web → API → database readiness (1.2s)
+  ok 2 e2e\smoke.spec.ts:3:1 › login preview to empty dashboard with public demo contract (1.3s)
+  ok 3 e2e\smoke.spec.ts:21:1 › failed API is visible and retry recovers (366ms)
+
+  3 passed (6.4s)
+npm notice
+npm notice New major version of npm available! 11.16.0 -> 12.2.3
+npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
+npm notice To update run: npm install -g npm@12.2.3
+npm notice
