@@ -1,0 +1,45 @@
+{
+  "job_id": "bdc125e2-7f27-48f2-a784-02733dd82478",
+  "upload_http": 201,
+  "upload_status": "QUEUED",
+  "final_status": "IN_REVIEW",
+  "history": [
+    {
+      "status": "NEW",
+      "at": "2026-12-10T11:46:50.143351Z"
+    },
+    {
+      "status": "VALIDATING",
+      "at": "2026-12-10T11:46:50.143457Z"
+    },
+    {
+      "status": "QUEUED",
+      "at": "2026-12-10T11:46:50.355074Z"
+    },
+    {
+      "status": "PROCESSING",
+      "at": "2026-12-10T11:46:50.625088Z"
+    },
+    {
+      "status": "IN_REVIEW",
+      "at": "2026-12-10T11:46:52.085259Z"
+    }
+  ],
+  "version": 1,
+  "review_http": 200,
+  "event_count": 38,
+  "event_kinds": [
+    "AUDIO_PII",
+    "FACE",
+    "TEXT",
+    "VOICE"
+  ],
+  "placeholder_events": 37,
+  "media_type": "video/mp4",
+  "range_http": 206,
+  "range_bytes": 1024,
+  "content_range": "bytes 0-1023/73678",
+  "cache_control": "private, no-store",
+  "draft_bytes": 73678,
+  "preview_after_logout_http": 401
+}

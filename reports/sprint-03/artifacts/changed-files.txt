@@ -1,0 +1,274 @@
+S3 comparison against preserved S2 snapshot (not only HEAD):
+MOD_S3	.github/workflows/ci.yml
+MOD_S3	README.md
+MOD_S3	backend/Dockerfile
+MOD_S3	backend/README.md
+MOD_S3	backend/entrypoint.sh
+ADD_S3	backend/migrations/versions/3a0300000001_offline_queue_and_review.py
+MOD_S3	backend/pyproject.toml
+MOD_S3	backend/src/reporterswatch_api/config.py
+MOD_S3	backend/src/reporterswatch_api/http_safety.py
+MOD_S3	backend/src/reporterswatch_api/importer.py
+ADD_S3	backend/src/reporterswatch_api/lifecycle.py
+MOD_S3	backend/src/reporterswatch_api/main.py
+MOD_S3	backend/src/reporterswatch_api/models.py
+ADD_S3	backend/src/reporterswatch_api/preview.py
+ADD_S3	backend/src/reporterswatch_api/queueing.py
+MOD_S3	backend/src/reporterswatch_api/schemas.py
+MOD_S3	backend/src/reporterswatch_api/security.py
+ADD_S3	backend/src/reporterswatch_api/storage.py
+ADD_S3	backend/src/reporterswatch_api/worker.py
+MOD_S3	backend/tests/test_auth_import.py
+ADD_S3	backend/tests/test_offline.py
+MOD_S3	compose.yaml
+MOD_S3	contracts/openapi.json
+MOD_S3	demo_data/README.md
+ADD_S3	demo_data/generate_offline.py
+ADD_S3	demo_data/offline-demo.json
+ADD_S3	demo_data/offline-demo.mp4
+MOD_S3	docs/DEPENDENCIES.md
+MOD_S3	docs/OPEN_QUESTIONS.md
+MOD_S3	docs/PROJECT_DECISIONS.md
+MOD_S3	docs/architecture.md
+MOD_S3	docs/requirements.md
+ADD_S3	docs/sprint-03-plan.md
+MOD_S3	frontend/e2e/integration.spec.ts
+MOD_S3	frontend/e2e/smoke.spec.ts
+MOD_S3	frontend/src/App.test.tsx
+MOD_S3	frontend/src/App.tsx
+MOD_S3	frontend/src/Dashboard.tsx
+ADD_S3	frontend/src/ReviewPanel.test.tsx
+ADD_S3	frontend/src/ReviewPanel.tsx
+MOD_S3	frontend/src/api.ts
+MOD_S3	frontend/src/generated/api.ts
+MOD_S3	frontend/src/styles.css
+MOD_S3	media_core/Dockerfile
+MOD_S3	media_core/README.md
+MOD_S3	media_core/THIRD_PARTY.md
+MOD_S3	media_core/pyproject.toml
+MOD_S3	media_core/src/media_core/__main__.py
+ADD_S3	media_core/src/media_core/audio.py
+ADD_S3	media_core/src/media_core/fixtures.py
+MOD_S3	media_core/src/media_core/models.py
+ADD_S3	media_core/src/media_core/pipeline.py
+ADD_S3	media_core/src/media_core/tracking.py
+ADD_S3	media_core/tests/test_pipeline.py
+ADD_S3	media_core/tests/test_tracking_audio.py
+ADD_S3	reports/sprint-03/artifacts/api-offline-flow.json
+ADD_S3	reports/sprint-03/artifacts/api-process.txt
+ADD_S3	reports/sprint-03/artifacts/api-readiness.json
+ADD_S3	reports/sprint-03/artifacts/backend-validation.txt
+ADD_S3	reports/sprint-03/artifacts/changed-files.txt
+ADD_S3	reports/sprint-03/artifacts/compose-build.log
+ADD_S3	reports/sprint-03/artifacts/compose-status.txt
+ADD_S3	reports/sprint-03/artifacts/dashboard-compose.png
+ADD_S3	reports/sprint-03/artifacts/dashboard-mobile-mocked.png
+ADD_S3	reports/sprint-03/artifacts/dashboard-mocked.png
+ADD_S3	reports/sprint-03/artifacts/draft-943c08b9-ecfd-4e76-96bb-b70388d994e3.mp4
+ADD_S3	reports/sprint-03/artifacts/draft-de054b77-31b0-4f45-abb6-a8204aa00ce0.mp4
+ADD_S3	reports/sprint-03/artifacts/draft-from-api.mp4
+ADD_S3	reports/sprint-03/artifacts/frontend-privacy.txt
+ADD_S3	reports/sprint-03/artifacts/frontend-scope.md
+ADD_S3	reports/sprint-03/artifacts/frontend-validation.txt
+ADD_S3	reports/sprint-03/artifacts/gitleaks-current.json
+ADD_S3	reports/sprint-03/artifacts/login.png
+ADD_S3	reports/sprint-03/artifacts/measure-synthetic-draft.py
+ADD_S3	reports/sprint-03/artifacts/media-docker-build.txt
+ADD_S3	reports/sprint-03/artifacts/media-format.txt
+ADD_S3	reports/sprint-03/artifacts/media-pytest-initial.txt
+ADD_S3	reports/sprint-03/artifacts/media-pytest-linux-stale-image.txt
+ADD_S3	reports/sprint-03/artifacts/media-pytest-linux.txt
+ADD_S3	reports/sprint-03/artifacts/media-pytest.txt
+ADD_S3	reports/sprint-03/artifacts/media-ruff.txt
+ADD_S3	reports/sprint-03/artifacts/media-validation.txt
+ADD_S3	reports/sprint-03/artifacts/offline-cli.json
+ADD_S3	reports/sprint-03/artifacts/offline-draft-frame.png
+ADD_S3	reports/sprint-03/artifacts/offline-input-frame.png
+ADD_S3	reports/sprint-03/artifacts/offline-result.json
+ADD_S3	reports/sprint-03/artifacts/python-final-linux.log
+ADD_S3	reports/sprint-03/artifacts/python-format-final.txt
+ADD_S3	reports/sprint-03/artifacts/python-lint-final.txt
+ADD_S3	reports/sprint-03/artifacts/review-compose.png
+ADD_S3	reports/sprint-03/artifacts/review-mobile-mocked.png
+ADD_S3	reports/sprint-03/artifacts/review-mocked.png
+ADD_S3	reports/sprint-03/artifacts/security-check.txt
+ADD_S3	reports/sprint-03/artifacts/storage-api.json
+ADD_S3	reports/sprint-03/artifacts/storage-worker.json
+ADD_S3	reports/sprint-03/artifacts/synthetic-transform-checks.json
+ADD_S3	reports/sprint-03/artifacts/worker-process.txt
+ADD_S3	reports/sprint-03/demo-script.md
+ADD_S3	reports/sprint-03/report.md
+ADD_S3	reports/sprint-03/verification.md
+
+Git tracked changes relative to HEAD7ef07ae (also includes S2):
+M	.env.example
+M	.github/workflows/ci.yml
+M	README.md
+M	backend/Dockerfile
+M	backend/README.md
+M	backend/pyproject.toml
+M	backend/src/reporterswatch_api/config.py
+M	backend/src/reporterswatch_api/dev_accounts.py
+M	backend/src/reporterswatch_api/main.py
+M	backend/src/reporterswatch_api/models.py
+M	backend/src/reporterswatch_api/schemas.py
+M	backend/tests/test_api.py
+M	backend/tests/test_migrations.py
+M	compose.yaml
+M	contracts/openapi.json
+M	demo_data/README.md
+M	docs/DEPENDENCIES.md
+M	docs/OPEN_QUESTIONS.md
+M	docs/PROJECT_DECISIONS.md
+M	docs/architecture.md
+M	docs/requirements.md
+M	frontend/e2e/integration.spec.ts
+M	frontend/e2e/smoke.spec.ts
+M	frontend/eslint.config.js
+M	frontend/index.html
+M	frontend/nginx.conf
+M	frontend/package-lock.json
+M	frontend/package.json
+M	frontend/playwright.config.ts
+M	frontend/scripts/generate-api.mjs
+M	frontend/src/App.test.tsx
+M	frontend/src/App.tsx
+M	frontend/src/api.ts
+M	frontend/src/generated/api.ts
+M	frontend/src/main.tsx
+M	frontend/src/styles.css
+M	frontend/src/test-setup.ts
+M	frontend/tsconfig.json
+M	frontend/vite.config.ts
+M	media_core/Dockerfile
+M	media_core/README.md
+M	media_core/pyproject.toml
+M	media_core/src/media_core/__main__.py
+M	media_core/src/media_core/models.py
+M	media_core/src/media_core/probe.py
+M	scripts/configure_dev.py
+
+New nonignored files (also includes S2):
+backend/entrypoint.sh
+backend/migrations/versions/2a0200000001_auth_and_encrypted_import.py
+backend/migrations/versions/3a0300000001_offline_queue_and_review.py
+backend/src/reporterswatch_api/auth.py
+backend/src/reporterswatch_api/http_safety.py
+backend/src/reporterswatch_api/importer.py
+backend/src/reporterswatch_api/lifecycle.py
+backend/src/reporterswatch_api/preview.py
+backend/src/reporterswatch_api/queueing.py
+backend/src/reporterswatch_api/security.py
+backend/src/reporterswatch_api/storage.py
+backend/src/reporterswatch_api/worker.py
+backend/tests/test_auth_import.py
+backend/tests/test_offline.py
+demo_data/generate_face.py
+demo_data/generate_offline.py
+demo_data/offline-demo.json
+demo_data/offline-demo.mp4
+demo_data/synthetic-face.png
+docs/sprint-02-plan.md
+docs/sprint-03-plan.md
+frontend/.prettierignore
+frontend/src/Dashboard.tsx
+frontend/src/ImportForm.tsx
+frontend/src/ReviewPanel.test.tsx
+frontend/src/ReviewPanel.tsx
+frontend/src/features.ts
+media_core/THIRD_PARTY.md
+media_core/src/media_core/audio.py
+media_core/src/media_core/detectors.py
+media_core/src/media_core/fixtures.py
+media_core/src/media_core/pipeline.py
+media_core/src/media_core/tracking.py
+media_core/tests/test_detectors.py
+media_core/tests/test_pipeline.py
+media_core/tests/test_tracking_audio.py
+media_core/tests/test_validation.py
+reports/sprint-02/artifacts/api-process.txt
+reports/sprint-02/artifacts/api-readiness.json
+reports/sprint-02/artifacts/backend-validation.txt
+reports/sprint-02/artifacts/changed-files.txt
+reports/sprint-02/artifacts/compose-build.log
+reports/sprint-02/artifacts/compose-status.txt
+reports/sprint-02/artifacts/dashboard-compose.png
+reports/sprint-02/artifacts/dashboard-mobile-mocked.png
+reports/sprint-02/artifacts/dashboard-mocked.png
+reports/sprint-02/artifacts/frontend-audit.txt
+reports/sprint-02/artifacts/frontend-checks-final.txt
+reports/sprint-02/artifacts/frontend-e2e-final.txt
+reports/sprint-02/artifacts/frontend-privacy.txt
+reports/sprint-02/artifacts/frontend-scope.md
+reports/sprint-02/artifacts/frontend-validation.txt
+reports/sprint-02/artifacts/gitleaks-current.json
+reports/sprint-02/artifacts/haar-baseline.json
+reports/sprint-02/artifacts/haar-baseline.png
+reports/sprint-02/artifacts/login.png
+reports/sprint-02/artifacts/media-format.txt
+reports/sprint-02/artifacts/media-pytest-initial.txt
+reports/sprint-02/artifacts/media-pytest.txt
+reports/sprint-02/artifacts/media-ruff.txt
+reports/sprint-02/artifacts/media-validation.txt
+reports/sprint-02/artifacts/nginx-build-options.txt
+reports/sprint-02/artifacts/over-30min-rejection.txt
+reports/sprint-02/artifacts/python-final-linux.log
+reports/sprint-02/artifacts/python-format-final.txt
+reports/sprint-02/artifacts/python-initial-linux.log
+reports/sprint-02/artifacts/python-lint-final.txt
+reports/sprint-02/artifacts/security-check.txt
+reports/sprint-02/artifacts/server-over-30min.json
+reports/sprint-02/artifacts/storage-check.json
+reports/sprint-02/artifacts/validate-mov.json
+reports/sprint-02/artifacts/validate-mp3.json
+reports/sprint-02/artifacts/validate-mp4.json
+reports/sprint-02/artifacts/validation-fixtures/over-30min.mp4
+reports/sprint-02/demo-script.md
+reports/sprint-02/report.md
+reports/sprint-02/verification.md
+reports/sprint-03/artifacts/api-offline-flow.json
+reports/sprint-03/artifacts/api-process.txt
+reports/sprint-03/artifacts/api-readiness.json
+reports/sprint-03/artifacts/backend-validation.txt
+reports/sprint-03/artifacts/changed-files.txt
+reports/sprint-03/artifacts/compose-build.log
+reports/sprint-03/artifacts/compose-status.txt
+reports/sprint-03/artifacts/dashboard-compose.png
+reports/sprint-03/artifacts/dashboard-mobile-mocked.png
+reports/sprint-03/artifacts/dashboard-mocked.png
+reports/sprint-03/artifacts/draft-943c08b9-ecfd-4e76-96bb-b70388d994e3.mp4
+reports/sprint-03/artifacts/draft-de054b77-31b0-4f45-abb6-a8204aa00ce0.mp4
+reports/sprint-03/artifacts/draft-from-api.mp4
+reports/sprint-03/artifacts/frontend-privacy.txt
+reports/sprint-03/artifacts/frontend-scope.md
+reports/sprint-03/artifacts/frontend-validation.txt
+reports/sprint-03/artifacts/gitleaks-current.json
+reports/sprint-03/artifacts/login.png
+reports/sprint-03/artifacts/measure-synthetic-draft.py
+reports/sprint-03/artifacts/media-docker-build.txt
+reports/sprint-03/artifacts/media-format.txt
+reports/sprint-03/artifacts/media-pytest-initial.txt
+reports/sprint-03/artifacts/media-pytest-linux-stale-image.txt
+reports/sprint-03/artifacts/media-pytest-linux.txt
+reports/sprint-03/artifacts/media-pytest.txt
+reports/sprint-03/artifacts/media-ruff.txt
+reports/sprint-03/artifacts/media-validation.txt
+reports/sprint-03/artifacts/offline-cli.json
+reports/sprint-03/artifacts/offline-draft-frame.png
+reports/sprint-03/artifacts/offline-input-frame.png
+reports/sprint-03/artifacts/offline-result.json
+reports/sprint-03/artifacts/python-final-linux.log
+reports/sprint-03/artifacts/python-format-final.txt
+reports/sprint-03/artifacts/python-lint-final.txt
+reports/sprint-03/artifacts/review-compose.png
+reports/sprint-03/artifacts/review-mobile-mocked.png
+reports/sprint-03/artifacts/review-mocked.png
+reports/sprint-03/artifacts/security-check.txt
+reports/sprint-03/artifacts/storage-api.json
+reports/sprint-03/artifacts/storage-worker.json
+reports/sprint-03/artifacts/synthetic-transform-checks.json
+reports/sprint-03/artifacts/worker-process.txt
+reports/sprint-03/demo-script.md
+reports/sprint-03/report.md
+reports/sprint-03/verification.md
+scripts/tests/test_configure_dev.py

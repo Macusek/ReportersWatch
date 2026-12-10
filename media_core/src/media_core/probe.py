@@ -14,6 +14,10 @@ class MediaError(RuntimeError):
     pass
 
 
+class MediaDependencyUnavailable(MediaError):
+    """Required local adapter/binary is absent; API should return 503, not 422."""
+
+
 def local_file(source: Path) -> Path:
     raw = str(source)
     if re.match(r"^[a-zA-Z][a-zA-Z0-9+.-]{1,}:", raw) or raw.startswith(("\\\\", "//")):
@@ -41,7 +45,11 @@ def run_binary(args: list[str], *, timeout: float = 15) -> str:
             errors="replace",
         )
     except FileNotFoundError:
-        raise MediaError("Required local FFmpeg/FFprobe binary is unavailable") from None
+        raise MediaDependencyUnavailable(
+            "Required local FFmpeg/FFprobe binary is unavailable"
+        ) from None
+    except OSError:
+        raise MediaDependencyUnavailable("Local media binary could not be executed") from None
     except subprocess.TimeoutExpired:
         raise MediaError("Media command timed out") from None
     except subprocess.CalledProcessError:
@@ -49,7 +57,7 @@ def run_binary(args: list[str], *, timeout: float = 15) -> str:
     return result.stdout
 
 
-def probe(source: Path, *, binary: str | None = None) -> MediaMetadata:
+def _probe_document(source: Path, *, binary: str | None = None) -> dict:
     path = local_file(source)
     raw = run_binary(
         [
@@ -59,7 +67,7 @@ def probe(source: Path, *, binary: str | None = None) -> MediaMetadata:
             "-protocol_whitelist",
             "file",
             "-show_entries",
-            "format=format_name,duration:stream=codec_type,codec_name,width,height",
+            "format=format_name,duration:stream=index,codec_type,codec_name,width,height,duration",
             "-of",
             "json",
             str(path),
@@ -67,6 +75,15 @@ def probe(source: Path, *, binary: str | None = None) -> MediaMetadata:
     )
     try:
         data = json.loads(raw)
+        if not isinstance(data, dict) or not isinstance(data["streams"], list):
+            raise TypeError
+        return data
+    except (KeyError, ValueError, TypeError):
+        raise MediaError("Invalid FFprobe metadata") from None
+
+
+def _metadata(data: dict) -> MediaMetadata:
+    try:
         fmt = data["format"]
         duration = float(fmt["duration"])
         if not math.isfinite(duration) or duration <= 0:
@@ -83,6 +100,155 @@ def probe(source: Path, *, binary: str | None = None) -> MediaMetadata:
         )
     except (KeyError, ValueError, TypeError):
         raise MediaError("Invalid FFprobe metadata") from None
+
+
+def probe(source: Path, *, binary: str | None = None) -> MediaMetadata:
+    """Diagnostic metadata summary; use validate_file before accepting an upload."""
+    return _metadata(_probe_document(source, binary=binary))
+
+
+def _signature(path: Path, extension: str) -> None:
+    with path.open("rb") as stream:
+        header = stream.read(32)
+    if extension == ".mp3":
+        # ID3 is not sufficient by itself: FFprobe and decode must also succeed.
+        valid = header.startswith(b"ID3") or (
+            len(header) >= 2 and header[0] == 0xFF and header[1] & 0xE0 == 0xE0
+        )
+    else:
+        # Common ISO BMFF/QuickTime atoms. The demuxer verifies the entire structure.
+        valid = len(header) >= 12 and (
+            header[4:8] == b"ftyp"
+            or extension == ".mov"
+            and header[4:8] in (b"moov", b"mdat", b"wide", b"free")
+        )
+        if valid and header[4:8] == b"ftyp":
+            brand = header[8:12]
+            if extension == ".mov":
+                valid = brand == b"qt  "
+            else:
+                valid = brand in (
+                    b"isom",
+                    b"iso2",
+                    b"iso4",
+                    b"iso5",
+                    b"iso6",
+                    b"mp41",
+                    b"mp42",
+                    b"avc1",
+                    b"hvc1",
+                    b"hev1",
+                )
+    if not valid:
+        raise MediaError("File signature does not match the MP4/MOV/MP3 input profile")
+
+
+def _duration_seconds(raw: object) -> float:
+    try:
+        duration = float(raw)
+        if not math.isfinite(duration) or duration <= 0 or duration > 1800:
+            raise ValueError
+        return duration
+    except (TypeError, ValueError):
+        raise MediaError("Invalid or unsupported media duration (maximum 30 minutes)") from None
+
+
+def _validate_streams(data: dict, extension: str) -> None:
+    streams = data["streams"]
+    if not 1 <= len(streams) <= 8:
+        raise MediaError("Prototype supports one to eight media streams")
+    _duration_seconds(data["format"].get("duration"))
+    video_count = 0
+    for stream in streams:
+        if not isinstance(stream, dict):
+            raise MediaError("Invalid stream metadata")
+        # Missing per-stream duration is common in MP3; the demuxer format
+        # duration remains mandatory. Any present stream duration is checked.
+        if stream.get("duration") not in (None, "N/A"):
+            _duration_seconds(stream["duration"])
+        kind = stream.get("codec_type")
+        codec = stream.get("codec_name")
+        if kind == "video" and extension != ".mp3":
+            video_count += 1
+            width, height = stream.get("width"), stream.get("height")
+            if codec not in ("h264", "hevc"):
+                raise MediaError("Unsupported video codec in a media stream")
+            if not (
+                isinstance(width, int)
+                and isinstance(height, int)
+                and 1280 <= width <= 3840
+                and 720 <= height <= 2160
+            ):
+                raise MediaError("Every video stream must be within 720p-4K")
+        elif kind == "audio":
+            if codec != ("mp3" if extension == ".mp3" else "aac"):
+                raise MediaError("Unsupported audio codec in a media stream")
+        else:
+            raise MediaError("Unsupported stream type; only video/audio are accepted")
+    if extension != ".mp3" and not video_count:
+        raise MediaError("MP4/MOV input must contain video")
+
+
+def decode_smoke(source: Path) -> None:
+    """Decode only initial frames from ALL audio/video tracks; not a full integrity scan."""
+    path = local_file(source)
+    run_binary(
+        [
+            os.environ.get("RW_FFMPEG", "ffmpeg"),
+            "-nostdin",
+            "-v",
+            "error",
+            "-xerror",
+            "-abort_on",
+            "empty_output+empty_output_stream",
+            "-threads",
+            "1",
+            "-protocol_whitelist",
+            "file",
+            "-i",
+            str(path),
+            "-map",
+            "0:v?",
+            "-map",
+            "0:a?",
+            "-t",
+            "0.5",
+            "-threads",
+            "1",
+            "-f",
+            "null",
+            "-",
+        ]
+    )
+
+
+def validate_file(source: Path, original_filename: str) -> MediaMetadata:
+    """Accept only known local profiles with valid signatures, all tracks and decode smoke.
+
+    source may have an opaque staging filename. original_filename is used solely
+    for extension validation; it is never passed to a subprocess or returned.
+    """
+    if not original_filename or any(c in original_filename for c in ("/", "\\", "\x00", ":")):
+        raise MediaError("Invalid original filename")
+    extension = Path(original_filename).suffix.lower()
+    if extension not in (".mp4", ".mov", ".mp3"):
+        raise MediaError("Only MP4, MOV and MP3 files are supported")
+    path = local_file(source)
+    try:
+        _signature(path, extension)
+    except OSError:
+        raise MediaError("Local input is unavailable") from None
+    data = _probe_document(path)
+    metadata = _metadata(data)
+    containers = set(metadata.container.split(","))
+    if extension == ".mp3" and "mp3" not in containers:
+        raise MediaError("Input container does not match its extension")
+    if extension != ".mp3" and not containers.intersection({"mov", "mp4"}):
+        raise MediaError("Input container does not match its extension")
+    _validate_streams(data, extension)
+    validate_input(metadata)
+    decode_smoke(path)
+    return metadata
 
 
 def validate_input(metadata: MediaMetadata) -> None:

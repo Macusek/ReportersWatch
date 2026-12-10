@@ -1,0 +1,49 @@
+WARNING: Running pip as the 'root' user can result in broken permissions and conflicting behaviour with the system package manager, possibly rendering your system unusable. It is recommended to use a virtual environment instead: https://pip.pypa.io/warnings/venv. Use the --root-user-action option if you know what you are doing and want to suppress this warning.
+
+[notice] A new release of pip is available: 25.0.1 -> 26.3
+[notice] To update, run: pip install --upgrade pip
+============================= test session starts ==============================
+platform linux -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0
+rootdir: /workspace/backend
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collected 88 items
+
+../workspace/backend/tests/test_api.py ..............                    [ 15%]
+../workspace/backend/tests/test_auth_import.py ................          [ 34%]
+../workspace/backend/tests/test_migrations.py ..                         [ 36%]
+../workspace/backend/test_detectors.py .......                           [ 44%]
+../workspace/backend/test_media.py ...................                   [ 65%]
+../workspace/backend/test_validation.py ..F........................      [ 96%]
+../workspace/backend/test_configure_dev.py ...                           [100%]
+
+=================================== FAILURES ===================================
+____________________ test_real_validate_known_fixtures[mp3] ____________________
+
+binaries = 'ffmpeg', extension = 'mp3'
+tmp_path = PosixPath('/run/reporterswatch-tmp/pytest-of-root/pytest-0/test_real_validate_known_fixtu2')
+
+    @pytest.mark.parametrize("extension", ["mp4", "mov", "mp3"])
+    def test_real_validate_known_fixtures(binaries, extension, tmp_path):
+        # Backend uses an opaque staging filename. Validation still uses original suffix.
+        staged = tmp_path / "opaque-upload"
+        shutil.copyfile(ROOT / "demo_data" / f"synthetic.{extension}", staged)
+        result = validate_file(staged, f"source.{extension.upper()}")
+>       assert result.duration_ms == (1000 if extension == "mp3" else 2000)
+E       AssertionError: assert 1080 == 1000
+E        +  where 1080 = MediaMetadata(container='mp3', duration_ms=1080, video_codec=None, audio_codec='mp3', width=None, height=None).duration_ms
+
+/workspace/media_core/tests/test_validation.py:29: AssertionError
+=============================== warnings summary ===============================
+../usr/local/lib/python3.12/site-packages/fastapi/telemetry/_api.py:10
+  /usr/local/lib/python3.12/site-packages/fastapi/telemetry/_api.py:10: DeprecationWarning: The opentelemetry._logs module is deprecated since version 1.46.0 and will be removed in a future release. Use opentelemetry.logs instead.
+    from opentelemetry._logs import Logger, LoggerProvider, SeverityNumber
+
+../usr/local/lib/python3.12/site-packages/fastapi/testclient.py:1
+  /usr/local/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED ../workspace/backend/test_validation.py::test_real_validate_known_fixtures[mp3]
+================== 1 failed, 87 passed, 2 warnings in 16.62s ===================

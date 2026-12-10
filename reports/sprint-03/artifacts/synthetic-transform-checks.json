@@ -1,0 +1,13 @@
+{
+  "scope": "Synthetic tones/pixels only; no recall/WER/re-identification/4K/live claims",
+  "source_samples": 48128,
+  "draft_samples": 48128,
+  "sample_rate": 16000,
+  "source_face_region_mean_bgr": 168.5336507936508,
+  "draft_face_region_mean_bgr": 0.0,
+  "draft_text_region_mean_bgr": 0.0,
+  "source_pii_interval_rms_s16": 7205.18013984185,
+  "draft_pii_interval_rms_s16": 0.0,
+  "source_tone_peak_hz": 440.0,
+  "draft_tone_peak_hz": 524.0
+}

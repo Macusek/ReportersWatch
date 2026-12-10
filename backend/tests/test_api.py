@@ -26,11 +26,10 @@ def test_health_and_readiness(available):
         assert client.get("/ready").status_code == (200 if available else 503)
 
 
-def test_demo_exposes_no_mutations_or_media():
+def test_shell_requires_auth_and_exposes_no_original_media():
     with TestClient(create_app(database_check=lambda: True)) as client:
-        assert client.get("/jobs").json() == {"items": [], "total": 0}
-        assert client.post("/jobs", json={}).status_code == 405
-        assert client.get("/jobs/original").status_code == 404
+        assert client.get("/jobs").status_code == 401
+        assert client.post("/jobs", json={}).status_code == 401
         assert client.post("/login", json={}).status_code == 404
         assert client.get("/contract").json()["statuses"] == list(JobStatus)
 

@@ -1,4 +1,47 @@
-# Architektura — fundament sprintu 01
+# Architektura — Sprint 03
+
+## Zmiany S3
+
+```mermaid
+flowchart LR
+  ui[React: import / polling / review] --> api[FastAPI + MFA/RBAC]
+  api --> db[(PostgreSQL: lifecycle / review)]
+  api --> queue[(Redis / JSON RQ)]
+  queue --> worker[1 worker offline]
+  worker --> image[Detektor / IoU / czarne maski / OCR adapter]
+  worker --> audio[ASR adapter / regex PII / cisza / pitch-shift]
+  worker --> storage[Oryginały i drafty AES-256-GCM]
+  storage --> preview[Tmpfs: pełne sprawdzenie GCM]
+  preview --> ui
+```
+
+Import po walidacji zapisuje oryginał w originals/, metadane/historię NEW→VALIDATING→QUEUED w DB i do kolejki tylko kanoniczny UUID. JSONSerializer i ograniczony typ zadania nie pozwalają wybierać funkcji/callbacków z danych klienta. Redis ma lokalny wolumen AOF; nie przechowuje multimediów, transkrypcji ani ścieżek oryginału.
+
+Worker atomowo zajmuje zadanie QUEUED→PROCESSING, odszyfrowuje oryginał do własnego tmpfs, uruchamia rozdzielone adaptery obrazu/audio i zapisuje osobny szyfrogram draftu w drafts/. Wynik jest IN_REVIEW, FAILED albo SAFE_BLOCKED. Brak adaptera/budżetu/integralności nigdy nie zwraca oryginału jako wyniku. Nie ma eksportu ani akceptacji. Historie/czasy stanów są rzeczywiste, nie opóźniane do animacji UI.
+
+Demonstracja używa własnego offline-demo.mp4, którego SHA256 musi zgadzać się z kanonicznym manifestem. Fixture face/OCR/ASR są jawnymi kontrolowanymi placeholderami; tracking, maskowanie klatek, wyciszenie i pitch-shift są wykonywane rzeczywiście. Zmieniony/zwykły plik nie uruchamia tych adapterów. Haar/IoU/regex to baseline bez wykazanej jakości; reporter pozostaje UNCERTAIN. Limity raw/klatek/CFR chronią pamięć i są ograniczeniem prototypu, nie zmianą wymagań klienta.
+
+Preview ma sesję, kontrolę właściciela/ADMIN, statusu i retencji. Cały tag GCM sprawdzany jest przed pierwszym bajtem plaintext; pojedynczy Range wspiera player. Tymczasowe pliki żyją tylko w tmpfs i są usuwane po odpowiedzi/rozłączeniu. Sesja i retencja ograniczają czas streamu. Wygasły wynik nie jest dostępny; scheduler fizycznego kasowania nadal nie jest kompletny.
+
+UI odpytuje lifecycle, pokazuje wideo/audio, oś czasu, kategorie/adaptery i jawne etykiety placeholder/niekalibrowana pewność. Korekty masek są lokalnym modelem: nie zmieniają pliku ani serwerowej wersji, nie udają zapisu/audytu/akceptacji. S4 ma dodać zapis i ponowne przeliczenie.
+
+Compose dodaje wyłącznie worker do istniejących web/api/db/redis. API i worker mają oddzielne tmpfs i wspólny szyfrowany wolumen. Przegląd/bufory nginx nadal tmpfs. Startup root wykonuje migracje/prawa, procesy API/worker działają jako UID1000. Konfiguracja pozostaje lokalnym dev HTTP; TLS, rotacja, backup i pełna retencja nie są ukończone.
+
+Poniższy opis S2/S1 zachowano historycznie.
+
+## Zmiany S2
+
+React korzysta z lokalnej sesji cookie HttpOnly po hasło+TOTP; nie przechowuje tokenu sesji w localStorage. Backend weryfikuje aktywność konta, oba składniki, ważność sesji, rolę, właściciela zadania i CSRF przy mutacjach. Sekrety TOTP są zaszyfrowane, tokeny sesji zahashowane. Dev bootstrap pobiera losowe konta z prywatnego JSON, bez ujawniania ich w odpowiedziach API/logach.
+
+Upload: uwierzytelnienie/CSRF/RBAC -> ograniczony multipart w pamięci -> tymczasowy plaintext wyłącznie w zweryfikowanym tmpfs -> sygnatura/rozszerzenie/strumienie/limity/decode smoke -> AES-256-GCM -> plik szyfrogramu w wolumenie -> transakcja MediaJob/AuditEvent -> SAFE_BLOCKED. Każdy błąd usuwa dane tymczasowe i blokuje wynik; eksport/odszyfrowanie nie są endpointami S2. Polityka cech, UUID, metadane i expires_at są trwałe w DB. Nie ma procesu anonimizacji ani publikacji.
+
+Klucz pochodzi z lokalnego env; wolumen mediów nie zawiera klucza. Compose zapewnia oddzielny tmpfs 512 MiB z uprawnieniami dla użytkownika API, trwały wolumen szyfrogramów i read-only bootstrap kont. Nazwa projektu reporterswatch-sprint01 pozostaje celowo, aby migracja S2 zachowała istniejącą bazę; nazwa nie oznacza zakresu funkcji. Binariów nie zapisujemy w PostgreSQL. Produkcja pozostaje blokowana.
+
+media_core udostępnia validate_file i niezależne adaptery. OpenCV Haar jest uruchamialnym baseline detekcji na klatce; nie wyłącza reportera z masek. OCR/tablice mają jawny stan niewdrożony. RQ/worker i RTSP pozostają przyszłą integracją. Jedna praca importu, limit 256 MiB; tmpfs nie jest gwarancją zaszyfrowanego swapu hosta.
+
+Poniższy diagram i opis fundamentu S1 zachowano jako kontekst; stwierdzenia o braku logowania/importu dotyczą stanu S1, zastąpionego wyżej.
+
+## Fundament S1 (historycznie)
 
 ```mermaid
 flowchart LR

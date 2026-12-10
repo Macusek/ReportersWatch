@@ -1,0 +1,363 @@
+#1 [internal] load local bake definitions
+#1 reading from stdin 1.61kB 0.0s done
+#1 DONE 0.0s
+
+#2 [api internal] load build definition from Dockerfile
+#2 transferring dockerfile: 561B done
+#2 DONE 0.0s
+
+#3 [web internal] load build definition from Dockerfile
+#3 transferring dockerfile: 271B done
+#3 DONE 0.0s
+
+#4 [api internal] load metadata for docker.io/library/python:3.12-slim
+#4 ...
+
+#5 [web internal] load metadata for docker.io/library/nginx:1.28-alpine
+#5 DONE 1.0s
+
+#6 [web internal] load metadata for docker.io/library/node:24-alpine
+#6 DONE 1.0s
+
+#4 [api internal] load metadata for docker.io/library/python:3.12-slim
+#4 DONE 1.0s
+
+#7 [web internal] load .dockerignore
+#7 transferring context: 121B 0.0s done
+#7 DONE 0.0s
+
+#8 [api internal] load .dockerignore
+#8 transferring context: 215B 0.0s done
+#8 DONE 0.0s
+
+#9 [web stage-1 1/3] FROM docker.io/library/nginx:1.28-alpine@sha256:a8b39bd9cf0f83869a2162827a0caf6137ddf759d50a171451b335cecc87d236
+#9 resolve docker.io/library/nginx:1.28-alpine@sha256:a8b39bd9cf0f83869a2162827a0caf6137ddf759d50a171451b335cecc87d236 0.0s done
+#9 DONE 0.0s
+
+#10 [web build 1/6] FROM docker.io/library/node:24-alpine@sha256:0b019592717d952c939500c73f855a8441f7b6d0b9ad4b4cdcaf086c7de477c4
+#10 resolve docker.io/library/node:24-alpine@sha256:0b019592717d952c939500c73f855a8441f7b6d0b9ad4b4cdcaf086c7de477c4 0.0s done
+#10 DONE 0.0s
+
+#11 [api  1/12] FROM docker.io/library/python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
+#11 resolve docker.io/library/python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016 0.0s done
+#11 DONE 0.0s
+
+#12 [web internal] load build context
+#12 transferring context: 50.19kB 0.0s done
+#12 DONE 0.0s
+
+#13 [web build 3/6] COPY package*.json ./
+#13 CACHED
+
+#14 [web build 2/6] WORKDIR /app
+#14 CACHED
+
+#15 [web build 4/6] RUN npm ci
+#15 CACHED
+
+#16 [web build 5/6] COPY . .
+#16 DONE 0.0s
+
+#17 [api internal] load build context
+#17 transferring context: 76.90kB 0.0s done
+#17 DONE 0.0s
+
+#18 [api  2/12] WORKDIR /app
+#18 CACHED
+
+#19 [worker  3/12] RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg gosu && rm -rf /var/lib/apt/lists/*
+#19 CACHED
+
+#20 [api  4/12] COPY media_core /media_core
+#20 DONE 0.0s
+
+#21 [api  5/12] COPY backend/pyproject.toml ./
+#21 DONE 0.0s
+
+#22 [worker  6/12] COPY backend/src ./src
+#22 DONE 0.0s
+
+#23 [web build 6/6] RUN npm run build
+#23 ...
+
+#22 [api  6/12] COPY backend/src ./src
+#22 DONE 0.0s
+
+#24 [api  7/12] RUN pip install --no-cache-dir /media_core .
+#24 1.868 Processing /media_core
+#24 1.873   Installing build dependencies: started
+#24 3.652   Installing build dependencies: finished with status 'done'
+#24 3.653   Getting requirements to build wheel: started
+#24 3.871   Getting requirements to build wheel: finished with status 'done'
+#24 3.872   Preparing metadata (pyproject.toml): started
+#24 4.062   Preparing metadata (pyproject.toml): finished with status 'done'
+#24 4.065 Processing /app
+#24 4.067   Installing build dependencies: started
+#24 ...
+
+#23 [web build 6/6] RUN npm run build
+#23 0.438
+#23 0.438 > reporterswatch-web@0.1.0 build
+#23 0.438 > tsc -b && vite build
+#23 0.438
+#23 4.170 vite v7.3.8 building client environment for production...
+#23 4.238 transforming...
+#23 5.124 ✓ 34 modules transformed.
+#23 5.385 rendering chunks...
+#23 5.398 computing gzip size...
+#23 5.410 dist/index.html                   0.47 kB │ gzip:  0.31 kB
+#23 5.410 dist/assets/index-CNkxe4j2.css   12.77 kB │ gzip:  3.60 kB
+#23 5.410 dist/assets/index-CfUq51kd.js   245.72 kB │ gzip: 77.33 kB
+#23 5.410 ✓ built in 1.21s
+#23 DONE 5.5s
+
+#25 [web stage-1 2/3] COPY nginx.conf /etc/nginx/conf.d/default.conf
+#25 CACHED
+
+#24 [api  7/12] RUN pip install --no-cache-dir /media_core .
+#24 5.457   Installing build dependencies: finished with status 'done'
+#24 5.458   Getting requirements to build wheel: started
+#24 ...
+
+#26 [web stage-1 3/3] COPY --from=build /app/dist /usr/share/nginx/html
+#26 DONE 0.0s
+
+#24 [api  7/12] RUN pip install --no-cache-dir /media_core .
+#24 5.676   Getting requirements to build wheel: finished with status 'done'
+#24 5.679   Preparing metadata (pyproject.toml): started
+#24 ...
+
+#27 [web] exporting to image
+#27 exporting layers 0.1s done
+#27 exporting manifest sha256:759c6d3543256a0a631fcbce07af31a14acbf4b2be07206a6b4edf3cea3b73c1 0.0s done
+#27 exporting config sha256:9a33e26e3b6a1db7647c74c20d404011e621f8bccd19ef36b6fb5e4b31ac6bcb done
+#27 exporting attestation manifest sha256:25a1ac39f9b4633e79507ddd9d938617f57d7ad38752e48aeae7503e7820cdb1 0.0s done
+#27 exporting manifest list sha256:3632354876e122e8226c074fd2dfe576252ac8e2d2225ee9c62f8c192f1ca232 0.0s done
+#27 naming to docker.io/library/reporterswatch-sprint01-web:latest done
+#27 unpacking to docker.io/library/reporterswatch-sprint01-web:latest 0.0s done
+#27 DONE 0.2s
+
+#28 [web] resolving provenance for metadata file
+#28 DONE 0.0s
+
+#24 [api  7/12] RUN pip install --no-cache-dir /media_core .
+#24 5.995   Preparing metadata (pyproject.toml): finished with status 'done'
+#24 6.456 Collecting pydantic<3,>=2.10 (from reporterswatch-media-core==0.3.0)
+#24 6.585   Downloading pydantic-2.14.4-py3-none-any.whl.metadata (143 kB)
+#24 6.841 Collecting opencv-python-headless==4.12.0.88 (from reporterswatch-media-core==0.3.0)
+#24 6.913   Downloading opencv_python_headless-4.12.0.88-cp37-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl.metadata (19 kB)
+#24 7.263 Collecting numpy==2.2.6 (from reporterswatch-media-core==0.3.0)
+#24 7.313   Downloading numpy-2.2.6-cp312-cp312-manylinux_2_17_x86_64.manylinux2014_x86_64.whl.metadata (62 kB)
+#24 7.424 Collecting fastapi==0.165.0 (from reporterswatch-api==0.3.0)
+#24 7.468   Downloading fastapi-0.165.0-py3-none-any.whl.metadata (27 kB)
+#24 7.532 Collecting uvicorn==0.54.0 (from reporterswatch-api==0.3.0)
+#24 7.574   Downloading uvicorn-0.54.0-py3-none-any.whl.metadata (6.6 kB)
+#24 7.938 Collecting sqlalchemy==2.1.9 (from reporterswatch-api==0.3.0)
+#24 7.974   Downloading sqlalchemy-2.1.9-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl.metadata (9.7 kB)
+#24 8.028 Collecting psycopg==3.3.9 (from psycopg[binary]==3.3.9->reporterswatch-api==0.3.0)
+#24 8.065   Downloading psycopg-3.3.9-py3-none-any.whl.metadata (4.4 kB)
+#24 8.120 Collecting alembic==1.20.1 (from reporterswatch-api==0.3.0)
+#24 8.156   Downloading alembic-1.20.1-py3-none-any.whl.metadata (7.3 kB)
+#24 8.204 Collecting pydantic-settings==2.16.3 (from reporterswatch-api==0.3.0)
+#24 8.242   Downloading pydantic_settings-2.16.3-py3-none-any.whl.metadata (4.0 kB)
+#24 8.327 Collecting starlette==1.10.0 (from reporterswatch-api==0.3.0)
+#24 8.363   Downloading starlette-1.10.0-py3-none-any.whl.metadata (6.6 kB)
+#24 8.406 Collecting pyotp==2.12.4 (from reporterswatch-api==0.3.0)
+#24 8.445   Downloading pyotp-2.12.4-py3-none-any.whl.metadata (14 kB)
+#24 8.690 Collecting cryptography==51.0.1 (from reporterswatch-api==0.3.0)
+#24 8.736   Downloading cryptography-51.0.1-cp311-abi3-manylinux_2_34_x86_64.whl.metadata (4.5 kB)
+#24 8.793 Collecting python-multipart==0.0.34 (from reporterswatch-api==0.3.0)
+#24 8.857   Downloading python_multipart-0.0.34-py3-none-any.whl.metadata (6.3 kB)
+#24 8.915 Collecting rq==3.0.1 (from reporterswatch-api==0.3.0)
+#24 8.951   Downloading rq-3.0.1-py3-none-any.whl.metadata (12 kB)
+#24 9.007 Collecting redis==8.2.0 (from reporterswatch-api==0.3.0)
+#24 9.043   Downloading redis-8.2.0-py3-none-any.whl.metadata (18 kB)
+#24 9.109 Collecting Mako (from alembic==1.20.1->reporterswatch-api==0.3.0)
+#24 9.145   Downloading mako-1.4.3-py3-none-any.whl.metadata (2.9 kB)
+#24 9.193 Collecting typing-extensions>=4.12 (from alembic==1.20.1->reporterswatch-api==0.3.0)
+#24 9.226   Downloading typing_extensions-4.16.0-py3-none-any.whl.metadata (3.3 kB)
+#24 9.337 Collecting cffi>=2.0.0 (from cryptography==51.0.1->reporterswatch-api==0.3.0)
+#24 9.373   Downloading cffi-2.1.1-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.whl.metadata (2.5 kB)
+#24 9.425 Collecting anyio>=4.1.0 (from fastapi==0.165.0->reporterswatch-api==0.3.0)
+#24 9.460   Downloading anyio-4.16.0-py3-none-any.whl.metadata (4.7 kB)
+#24 9.515 Collecting typing-inspection>=0.4.2 (from fastapi==0.165.0->reporterswatch-api==0.3.0)
+#24 9.550   Downloading typing_inspection-0.4.5-py3-none-any.whl.metadata (2.6 kB)
+#24 9.592 Collecting annotated-doc>=0.0.2 (from fastapi==0.165.0->reporterswatch-api==0.3.0)
+#24 9.631   Downloading annotated_doc-0.0.7-py3-none-any.whl.metadata (6.4 kB)
+#24 9.683 Collecting opentelemetry-api>=1.44.0 (from fastapi==0.165.0->reporterswatch-api==0.3.0)
+#24 9.718   Downloading opentelemetry_api-1.46.1-py3-none-any.whl.metadata (1.5 kB)
+#24 9.884 Collecting psycopg-binary==3.3.9 (from psycopg[binary]==3.3.9->reporterswatch-api==0.3.0)
+#24 9.919   Downloading psycopg_binary-3.3.9-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.whl.metadata (2.7 kB)
+#24 9.956 Collecting annotated-types>=0.6.0 (from pydantic<3,>=2.10->reporterswatch-media-core==0.3.0)
+#24 9.995   Downloading annotated_types-0.8.0-py3-none-any.whl.metadata (15 kB)
+#24 10.64 Collecting pydantic-core==2.50.5 (from pydantic<3,>=2.10->reporterswatch-media-core==0.3.0)
+#24 10.68   Downloading pydantic_core-2.50.5-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.whl.metadata (6.6 kB)
+#24 10.74 Collecting python-dotenv>=1.2.2 (from pydantic-settings==2.16.3->reporterswatch-api==0.3.0)
+#24 10.78   Downloading python_dotenv-1.2.4-py3-none-any.whl.metadata (29 kB)
+#24 10.83 Collecting click>=5 (from rq==3.0.1->reporterswatch-api==0.3.0)
+#24 10.86   Downloading click-8.5.1-py3-none-any.whl.metadata (2.6 kB)
+#24 10.91 Collecting croniter (from rq==3.0.1->reporterswatch-api==0.3.0)
+#24 10.94   Downloading croniter-7.0.0-py3-none-any.whl.metadata (26 kB)
+#24 11.01 Collecting h11>=0.8 (from uvicorn==0.54.0->reporterswatch-api==0.3.0)
+#24 11.06   Downloading h11-0.16.0-py3-none-any.whl.metadata (8.3 kB)
+#24 11.11 Collecting idna>=2.8 (from anyio>=4.1.0->fastapi==0.165.0->reporterswatch-api==0.3.0)
+#24 11.15   Downloading idna-3.21-py3-none-any.whl.metadata (7.2 kB)
+#24 11.19 Collecting pycparser (from cffi>=2.0.0->cryptography==51.0.1->reporterswatch-api==0.3.0)
+#24 11.23   Downloading pycparser-3.12-py3-none-any.whl.metadata (9.7 kB)
+#24 11.30 Collecting python-dateutil (from croniter->rq==3.0.1->reporterswatch-api==0.3.0)
+#24 11.33   Downloading python_dateutil-4.0.0-py3-none-any.whl.metadata (7.3 kB)
+#24 11.41 Collecting MarkupSafe>=2.0 (from Mako->alembic==1.20.1->reporterswatch-api==0.3.0)
+#24 11.46   Downloading markupsafe-3.0.4-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl.metadata (2.7 kB)
+#24 11.51 Collecting tzdata (from python-dateutil->croniter->rq==3.0.1->reporterswatch-api==0.3.0)
+#24 11.55   Downloading tzdata-2026.6-py2.py3-none-any.whl.metadata (1.4 kB)
+#24 11.58 Downloading numpy-2.2.6-cp312-cp312-manylinux_2_17_x86_64.manylinux2014_x86_64.whl (16.5 MB)
+#24 13.04    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 16.5/16.5 MB 11.5 MB/s eta 0:00:00
+#24 13.08 Downloading opencv_python_headless-4.12.0.88-cp37-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl (54.0 MB)
+#24 17.73    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 54.0/54.0 MB 11.6 MB/s eta 0:00:00
+#24 17.78 Downloading alembic-1.20.1-py3-none-any.whl (270 kB)
+#24 17.86 Downloading cryptography-51.0.1-cp311-abi3-manylinux_2_34_x86_64.whl (4.9 MB)
+#24 18.27    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 4.9/4.9 MB 11.8 MB/s eta 0:00:00
+#24 18.31 Downloading fastapi-0.165.0-py3-none-any.whl (159 kB)
+#24 18.38 Downloading psycopg-3.3.9-py3-none-any.whl (219 kB)
+#24 18.43 Downloading pydantic-2.14.4-py3-none-any.whl (494 kB)
+#24 18.51 Downloading pydantic_settings-2.16.3-py3-none-any.whl (82 kB)
+#24 18.56 Downloading pyotp-2.12.4-py3-none-any.whl (17 kB)
+#24 18.60 Downloading python_multipart-0.0.34-py3-none-any.whl (32 kB)
+#24 18.64 Downloading redis-8.2.0-py3-none-any.whl (732 kB)
+#24 18.71    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 732.9/732.9 kB 13.5 MB/s eta 0:00:00
+#24 18.74 Downloading rq-3.0.1-py3-none-any.whl (144 kB)
+#24 18.79 Downloading sqlalchemy-2.1.9-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl (4.7 MB)
+#24 19.20    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 4.7/4.7 MB 11.7 MB/s eta 0:00:00
+#24 19.24 Downloading starlette-1.10.0-py3-none-any.whl (80 kB)
+#24 19.31 Downloading uvicorn-0.54.0-py3-none-any.whl (87 kB)
+#24 19.35 Downloading psycopg_binary-3.3.9-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.whl (3.9 MB)
+#24 19.69    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 3.9/3.9 MB 11.6 MB/s eta 0:00:00
+#24 19.74 Downloading pydantic_core-2.50.5-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.whl (2.3 MB)
+#24 19.93    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 2.3/2.3 MB 11.9 MB/s eta 0:00:00
+#24 19.97 Downloading annotated_doc-0.0.7-py3-none-any.whl (5.3 kB)
+#24 20.02 Downloading annotated_types-0.8.0-py3-none-any.whl (13 kB)
+#24 20.07 Downloading anyio-4.16.0-py3-none-any.whl (134 kB)
+#24 20.14 Downloading cffi-2.1.1-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.whl (221 kB)
+#24 20.22 Downloading click-8.5.1-py3-none-any.whl (126 kB)
+#24 20.27 Downloading h11-0.16.0-py3-none-any.whl (37 kB)
+#24 20.32 Downloading opentelemetry_api-1.46.1-py3-none-any.whl (65 kB)
+#24 20.37 Downloading python_dotenv-1.2.4-py3-none-any.whl (23 kB)
+#24 20.43 Downloading typing_extensions-4.16.0-py3-none-any.whl (45 kB)
+#24 20.48 Downloading typing_inspection-0.4.5-py3-none-any.whl (14 kB)
+#24 20.54 Downloading croniter-7.0.0-py3-none-any.whl (63 kB)
+#24 20.58 Downloading mako-1.4.3-py3-none-any.whl (80 kB)
+#24 20.67 Downloading idna-3.21-py3-none-any.whl (69 kB)
+#24 20.73 Downloading markupsafe-3.0.4-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl (22 kB)
+#24 20.78 Downloading pycparser-3.12-py3-none-any.whl (62 kB)
+#24 20.81 Downloading python_dateutil-4.0.0-py3-none-any.whl (92 kB)
+#24 20.86 Downloading tzdata-2026.6-py2.py3-none-any.whl (348 kB)
+#24 21.01 Building wheels for collected packages: reporterswatch-media-core, reporterswatch-api
+#24 21.01   Building wheel for reporterswatch-media-core (pyproject.toml): started
+#24 21.18   Building wheel for reporterswatch-media-core (pyproject.toml): finished with status 'done'
+#24 21.18   Created wheel for reporterswatch-media-core: filename=reporterswatch_media_core-0.3.0-py3-none-any.whl size=18756 sha256=9813bbf28044a6a9a5bd966c79f90fe5147b2c2bf5b5dd0475340730d0c2755c
+#24 21.18   Stored in directory: /tmp/pip-ephem-wheel-cache-d716e6gy/wheels/11/2e/2c/9bde814bfccf8ab6506ee54171aa3cc878517fabfee01b99d2
+#24 21.18   Building wheel for reporterswatch-api (pyproject.toml): started
+#24 21.35   Building wheel for reporterswatch-api (pyproject.toml): finished with status 'done'
+#24 21.35   Created wheel for reporterswatch-api: filename=reporterswatch_api-0.3.0-py3-none-any.whl size=25647 sha256=9ae7d8a7507a4dc99864fbfdc9205d322749fd3d9ab45cec1af2fa70a31317b0
+#24 21.35   Stored in directory: /tmp/pip-ephem-wheel-cache-d716e6gy/wheels/54/1b/b7/aa63e25c8f14f4f2ae7b04e6097bdecb770e455c5c1ee0a600
+#24 21.35 Successfully built reporterswatch-media-core reporterswatch-api
+#24 21.40 Installing collected packages: tzdata, typing-extensions, redis, python-multipart, python-dotenv, pyotp, pycparser, psycopg-binary, numpy, MarkupSafe, idna, h11, click, annotated-types, annotated-doc, uvicorn, typing-inspection, sqlalchemy, python-dateutil, pydantic-core, psycopg, opentelemetry-api, opencv-python-headless, Mako, cffi, anyio, starlette, pydantic, cryptography, croniter, alembic, rq, reporterswatch-media-core, pydantic-settings, fastapi, reporterswatch-api
+#24 27.49 WARNING: Running pip as the 'root' user can result in broken permissions and conflicting behaviour with the system package manager, possibly rendering your system unusable. It is recommended to use a virtual environment instead: https://pip.pypa.io/warnings/venv. Use the --root-user-action option if you know what you are doing and want to suppress this warning.
+#24 27.49 Successfully installed Mako-1.4.3 MarkupSafe-3.0.4 alembic-1.20.1 annotated-doc-0.0.7 annotated-types-0.8.0 anyio-4.16.0 cffi-2.1.1 click-8.5.1 croniter-7.0.0 cryptography-51.0.1 fastapi-0.165.0 h11-0.16.0 idna-3.21 numpy-2.2.6 opencv-python-headless-4.12.0.88 opentelemetry-api-1.46.1 psycopg-3.3.9 psycopg-binary-3.3.9 pycparser-3.12 pydantic-2.14.4 pydantic-core-2.50.5 pydantic-settings-2.16.3 pyotp-2.12.4 python-dateutil-4.0.0 python-dotenv-1.2.4 python-multipart-0.0.34 redis-8.2.0 reporterswatch-api-0.3.0 reporterswatch-media-core-0.3.0 rq-3.0.1 sqlalchemy-2.1.9 starlette-1.10.0 typing-extensions-4.16.0 typing-inspection-0.4.5 tzdata-2026.6 uvicorn-0.54.0
+#24 27.67
+#24 27.67 [notice] A new release of pip is available: 25.0.1 -> 26.3.1
+#24 27.67 [notice] To update, run: pip install --upgrade pip
+#24 DONE 28.1s
+
+#24 [worker  7/12] RUN pip install --no-cache-dir /media_core .
+#24 DONE 28.1s
+
+#29 [api  8/12] COPY backend/alembic.ini ./
+#29 DONE 0.1s
+
+#30 [worker  9/12] COPY backend/migrations ./migrations
+#30 DONE 0.0s
+
+#30 [api  9/12] COPY backend/migrations ./migrations
+#30 DONE 0.0s
+
+#31 [worker 10/12] COPY demo_data /app/demo_data
+#31 DONE 0.0s
+
+#32 [api 11/12] COPY backend/entrypoint.sh /entrypoint.sh
+#32 DONE 0.0s
+
+#33 [api 12/12] RUN useradd --uid 1000 --create-home appuser && chmod 755 /entrypoint.sh
+#33 DONE 0.3s
+
+#33 [api 12/12] RUN useradd --uid 1000 --create-home appuser && chmod 755 /entrypoint.sh
+#33 DONE 0.3s
+
+#34 [api] exporting to image
+#34 exporting layers
+#34 ...
+
+#35 [worker] exporting to image
+#35 ...
+
+#34 [api] exporting to image
+#34 exporting layers 10.5s done
+#34 exporting manifest sha256:267893ff58cc9124d44341f12420732b0be5ddd447937f0aeba536ab7a4e590b 0.0s done
+#34 exporting config sha256:775b9037ad2a2b8cf4291f61f2f83d1b1888cd62a238c31d8d192b0c51b43d50 0.0s done
+#34 exporting attestation manifest sha256:c08edb6993bd9d07108b063c14afa94320caec5a6c392b4ca001a2cd33f0ca03 0.0s done
+#34 exporting manifest list sha256:de7a20ca20e86d7bb186633a1869767b2df87183484803cbb3da991e08cb603e 0.0s done
+#34 naming to docker.io/library/reporterswatch-sprint01-api:latest done
+#34 unpacking to docker.io/library/reporterswatch-sprint01-api:latest
+#34 unpacking to docker.io/library/reporterswatch-sprint01-api:latest 2.1s done
+#34 DONE 12.7s
+
+#35 [worker] exporting to image
+#35 exporting layers 10.5s done
+#35 exporting manifest sha256:a416919e68f09f3f7fd8a065f52f076d1816598377085c50e50be863c27405fc 0.0s done
+#35 exporting config sha256:6017fdf18e4e892695ea2208130ed788874f9c1dd27eee7f60dadeca8ce52d48 0.0s done
+#35 exporting attestation manifest sha256:ad24956d69eab9cd97439522a5c079019f7f5dc2f176cbca0961accb9ca62082 0.0s done
+#35 exporting manifest list sha256:695c09c4d29e1e79064605d7fff21109f135c57b2cdc0f1c8748bfb1321032e7 0.0s done
+#35 naming to docker.io/library/reporterswatch-sprint01-worker:latest done
+#35 unpacking to docker.io/library/reporterswatch-sprint01-worker:latest 2.1s done
+#35 DONE 12.7s
+
+#36 [api] resolving provenance for metadata file
+#36 DONE 0.1s
+
+#37 [worker] resolving provenance for metadata file
+#37 DONE 0.0s
+ reporterswatch-sprint01-api  Built
+ reporterswatch-sprint01-web  Built
+ reporterswatch-sprint01-worker  Built
+ Container reporterswatch-sprint01-redis-1  Running
+ Container reporterswatch-sprint01-db-1  Running
+ Container reporterswatch-sprint01-api-1  Recreate
+ Container reporterswatch-sprint01-api-1  Recreated
+ Container reporterswatch-sprint01-web-1  Recreate
+ Container reporterswatch-sprint01-worker-1  Recreate
+ Container reporterswatch-sprint01-web-1  Recreated
+ Container reporterswatch-sprint01-worker-1  Recreated
+ Container reporterswatch-sprint01-db-1  Waiting
+ Container reporterswatch-sprint01-redis-1  Waiting
+ Container reporterswatch-sprint01-redis-1  Healthy
+ Container reporterswatch-sprint01-db-1  Healthy
+ Container reporterswatch-sprint01-api-1  Starting
+ Container reporterswatch-sprint01-api-1  Started
+ Container reporterswatch-sprint01-api-1  Waiting
+ Container reporterswatch-sprint01-api-1  Waiting
+ Container reporterswatch-sprint01-api-1  Healthy
+ Container reporterswatch-sprint01-web-1  Starting
+ Container reporterswatch-sprint01-api-1  Healthy
+ Container reporterswatch-sprint01-worker-1  Starting
+ Container reporterswatch-sprint01-web-1  Started
+ Container reporterswatch-sprint01-worker-1  Started
+ Container reporterswatch-sprint01-worker-1  Waiting
+ Container reporterswatch-sprint01-web-1  Waiting
+ Container reporterswatch-sprint01-db-1  Waiting
+ Container reporterswatch-sprint01-redis-1  Waiting
+ Container reporterswatch-sprint01-api-1  Waiting
+ Container reporterswatch-sprint01-web-1  Healthy
+ Container reporterswatch-sprint01-db-1  Healthy
+ Container reporterswatch-sprint01-api-1  Healthy
+ Container reporterswatch-sprint01-redis-1  Healthy
+ Container reporterswatch-sprint01-worker-1  Healthy

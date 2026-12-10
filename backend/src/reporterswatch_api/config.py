@@ -1,3 +1,4 @@
+from pathlib import Path
 from typing import Literal
 
 from pydantic import Field, SecretStr, model_validator
@@ -6,7 +7,7 @@ from sqlalchemy.engine import make_url
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_prefix="RW_", extra="ignore")
+    model_config = SettingsConfigDict(env_prefix="RW_", extra="ignore", hide_input_in_errors=True)
 
     env: Literal["dev", "test", "production"] = "dev"
     database_url: SecretStr = SecretStr(
@@ -15,6 +16,13 @@ class Settings(BaseSettings):
     redis_url: SecretStr = SecretStr("redis://localhost:6379/0")
     retention_seconds: int = Field(default=86400, ge=5, le=604800)
     enable_dev_accounts: bool = False
+    encryption_key: SecretStr | None = None
+    dev_accounts_file: Path | None = None
+    storage_dir: Path = Path("/var/lib/reporterswatch")
+    temp_dir: Path = Path("/run/reporterswatch-tmp")
+    max_upload_bytes: int = Field(default=268435456, ge=1024, le=268435456)
+    session_seconds: int = Field(default=3600, ge=60, le=86400)
+    worker_timeout_seconds: int = Field(default=600, ge=10, le=3600)
 
     @model_validator(mode="after")
     def validate_settings(self) -> "Settings":

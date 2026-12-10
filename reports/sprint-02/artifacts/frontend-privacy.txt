@@ -1,0 +1,2 @@
+Text artifacts inspected: 22; private password/TOTP-secret matches: 0
+Screenshots are limited by tests to empty login and post-authentication dashboard, no filled MFA form.

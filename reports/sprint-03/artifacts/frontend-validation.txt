@@ -1,0 +1,316 @@
+Sprint03 frontend validation. Initial mistakes: npm invoked at repo root (ENOENT); rerun from frontend. New queued-unit assertion initially matched both notice and detail; scoped notice selector. No production requirement changed.
+COMMAND npm run test:e2e -- e2e/smoke.spec.ts (Vite, mocked API, real synthetic media file for player)
+
+> reporterswatch-web@0.1.0 test:e2e
+> playwright test e2e/smoke.spec.ts
+
+[WebServer] (node:5240) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 4 tests using 1 worker
+
+(node:38432) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 1 e2e\smoke.spec.ts:82:1 › MFA form, empty dashboard, multipart upload, blocked detail, keyboard and mobile (1.2s)
+  ok 2 e2e\smoke.spec.ts:128:1 › invalid upload is rejected visibly; checkbox selection is required (806ms)
+  x  3 e2e\smoke.spec.ts:149:1 › queued processing review timeline and unsaved local mask corrections (9.9s)
+(node:20684) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 4 e2e\smoke.spec.ts:297:1 › worker failure never reveals a preview or original fallback (514ms)
+
+
+  1) e2e\smoke.spec.ts:149:1 › queued processing review timeline and unsaved local mask corrections
+
+    Error: expect(received).toBeCloseTo(expected, precision)
+
+    Expected: 0.5
+    Received: 0
+
+    Expected precision:    1
+    Expected difference: < 0.05
+    Received difference:   0.5
+
+    Call Log:
+    - Timeout 5000ms exceeded while waiting on the predicate
+
+      266 |       player.evaluate((element) => (element as HTMLVideoElement).currentTime),
+      267 |     )
+    > 268 |     .toBeCloseTo(0.5, 1);
+          |      ^
+      269 |   await page.getByRole("button", { name: "Dodaj lokalną maskę" }).click();
+      270 |   await page.getByLabel("X (px)", { exact: true }).fill("25");
+      271 |   await page.getByRole("button", { name: /Przesuń lokalną maskę 1/ }).focus();
+        at C:\Users\macie\Documents\ChatGPT\ReportersWatch\frontend\e2e\smoke.spec.ts:268:6
+
+    Error Context: test-results\smoke-queued-processing-re-4c323-aved-local-mask-corrections\error-context.md
+
+  1 failed
+    e2e\smoke.spec.ts:149:1 › queued processing review timeline and unsaved local mask corrections ─
+  3 passed (20.0s)
+MOCK E2E EXIT 1
+RERUN timeline seek gated until media metadata is loaded; unit dispatches loadedmetadata explicitly.
+
+> reporterswatch-web@0.1.0 test:e2e
+> playwright test e2e/smoke.spec.ts
+
+[WebServer] (node:26056) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 4 tests using 1 worker
+
+(node:30288) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 1 e2e\smoke.spec.ts:82:1 › MFA form, empty dashboard, multipart upload, blocked detail, keyboard and mobile (1.1s)
+  ok 2 e2e\smoke.spec.ts:128:1 › invalid upload is rejected visibly; checkbox selection is required (671ms)
+  x  3 e2e\smoke.spec.ts:149:1 › queued processing review timeline and unsaved local mask corrections (9.9s)
+(node:40504) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 4 e2e\smoke.spec.ts:304:1 › worker failure never reveals a preview or original fallback (638ms)
+
+
+  1) e2e\smoke.spec.ts:149:1 › queued processing review timeline and unsaved local mask corrections
+
+    Error: expect(received).toBeCloseTo(expected, precision)
+
+    Expected: 0.5
+    Received: 0
+
+    Expected precision:    1
+    Expected difference: < 0.05
+    Received difference:   0.5
+
+    Call Log:
+    - Timeout 5000ms exceeded while waiting on the predicate
+
+      273 |       player.evaluate((element) => (element as HTMLVideoElement).currentTime),
+      274 |     )
+    > 275 |     .toBeCloseTo(0.5, 1);
+          |      ^
+      276 |   await page.getByRole("button", { name: "Dodaj lokalną maskę" }).click();
+      277 |   await page.getByLabel("X (px)", { exact: true }).fill("25");
+      278 |   await page.getByRole("button", { name: /Przesuń lokalną maskę 1/ }).focus();
+        at C:\Users\macie\Documents\ChatGPT\ReportersWatch\frontend\e2e\smoke.spec.ts:275:6
+
+    Error Context: test-results\smoke-queued-processing-re-4c323-aved-local-mask-corrections\error-context.md
+
+  1 failed
+    e2e\smoke.spec.ts:149:1 › queued processing review timeline and unsaved local mask corrections ─
+  3 passed (1.1m)
+MOCK E2E EXIT 1
+COMMAND npm run format:check
+
+> reporterswatch-web@0.1.0 format:check
+> prettier --check src e2e scripts *.ts *.js *.json *.html
+
+Checking formatting...
+All matched files use Prettier code style!
+EXIT 0
+COMMAND npm run api:check
+
+> reporterswatch-web@0.1.0 api:check
+> node scripts/generate-api.mjs --check
+
+EXIT 0
+COMMAND npm run lint
+
+> reporterswatch-web@0.1.0 lint
+> eslint .
+
+EXIT 0
+COMMAND npm run test
+
+> reporterswatch-web@0.1.0 test
+> vitest run
+
+
+ RUN  v4.1.12 C:/Users/macie/Documents/ChatGPT/ReportersWatch/frontend
+
+
+ Test Files  2 passed (2)
+      Tests  21 passed (21)
+   Start at  12:41:08
+   Duration  6.28s (transform 247ms, setup 847ms, import 499ms, tests 4.57s, environment 2.49s)
+
+EXIT 0
+COMMAND npm run build
+
+> reporterswatch-web@0.1.0 build
+> tsc -b && vite build
+
+vite v7.3.8 building client environment for production...
+transforming...
+✓ 34 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   0.47 kB │ gzip:  0.31 kB
+dist/assets/index-CNkxe4j2.css   12.77 kB │ gzip:  3.60 kB
+dist/assets/index-CfUq51kd.js   245.72 kB │ gzip: 77.33 kB
+✓ built in 742ms
+EXIT 0
+Mock preview fix: proper206Range for native seeking; previous200mock returned no seekable range. Recheck all4 mocked cases.
+
+> reporterswatch-web@0.1.0 test:e2e
+> playwright test e2e/smoke.spec.ts
+
+[WebServer] (node:16556) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 4 tests using 1 worker
+
+(node:22628) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 1 e2e\smoke.spec.ts:83:1 › MFA form, empty dashboard, multipart upload, blocked detail, keyboard and mobile (1.0s)
+  ok 2 e2e\smoke.spec.ts:129:1 › invalid upload is rejected visibly; checkbox selection is required (749ms)
+  ok 3 e2e\smoke.spec.ts:150:1 › queued processing review timeline and unsaved local mask corrections (5.6s)
+  x  4 e2e\smoke.spec.ts:337:1 › worker failure never reveals a preview or original fallback (35.0s)
+
+
+  1) e2e\smoke.spec.ts:337:1 › worker failure never reveals a preview or original fallback ─────────
+
+    Test timeout of 30000ms exceeded.
+
+    Error: page.goto: net::ERR_ABORTED; maybe frame was detached?
+    Call log:
+      - navigating to "http://127.0.0.1:4173/", waiting until "load"
+
+
+      354 |       : route.fulfill({ json: { items: [], total: 0 } }),
+      355 |   );
+    > 356 |   await page.goto("/");
+          |              ^
+      357 |   await loginFixture(page);
+      358 |   await page.getByLabel("Plik do importu").setInputFiles({
+      359 |     name: "failed.mp4",
+        at C:\Users\macie\Documents\ChatGPT\ReportersWatch\frontend\e2e\smoke.spec.ts:356:14
+
+    Error Context: test-results\smoke-worker-failure-never-f5f5d-review-or-original-fallback\error-context.md
+
+  1 failed
+    e2e\smoke.spec.ts:337:1 › worker failure never reveals a preview or original fallback ──────────
+  3 passed (1.1m)
+MOCK E2E EXIT 1
+Sequential mock rerun CI=true to prevent reuse of another tests Vite server; previous worker-failure case navigation aborted while overlapping prior run teardown.
+
+> reporterswatch-web@0.1.0 test:e2e
+> playwright test e2e/smoke.spec.ts
+
+[WebServer] (node:40888) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 4 tests using 1 worker
+
+(node:15260) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 1 e2e\smoke.spec.ts:83:1 › MFA form, empty dashboard, multipart upload, blocked detail, keyboard and mobile (16.0s)
+  ok 2 e2e\smoke.spec.ts:129:1 › invalid upload is rejected visibly; checkbox selection is required (698ms)
+  ok 3 e2e\smoke.spec.ts:150:1 › queued processing review timeline and unsaved local mask corrections (5.3s)
+  ok 4 e2e\smoke.spec.ts:337:1 › worker failure never reveals a preview or original fallback (496ms)
+
+  4 passed (28.2s)
+MOCK E2E EXIT 0
+FINAL COMMAND npm run format:check
+
+> reporterswatch-web@0.1.0 format:check
+> prettier --check src e2e scripts *.ts *.js *.json *.html
+
+Checking formatting...
+All matched files use Prettier code style!
+EXIT 0
+FINAL COMMAND npm run api:check
+
+> reporterswatch-web@0.1.0 api:check
+> node scripts/generate-api.mjs --check
+
+EXIT 0
+FINAL COMMAND npm run lint
+
+> reporterswatch-web@0.1.0 lint
+> eslint .
+
+EXIT 0
+FINAL COMMAND npm run test
+
+> reporterswatch-web@0.1.0 test
+> vitest run
+
+
+ RUN  v4.1.12 C:/Users/macie/Documents/ChatGPT/ReportersWatch/frontend
+
+
+ Test Files  2 passed (2)
+      Tests  23 passed (23)
+   Start at  12:45:49
+   Duration  6.18s (transform 231ms, setup 816ms, import 497ms, tests 4.68s, environment 2.40s)
+
+EXIT 0
+FINAL COMMAND npm run build
+
+> reporterswatch-web@0.1.0 build
+> tsc -b && vite build
+
+vite v7.3.8 building client environment for production...
+transforming...
+✓ 34 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   0.47 kB │ gzip:  0.31 kB
+dist/assets/index-CNkxe4j2.css   12.77 kB │ gzip:  3.60 kB
+dist/assets/index-CfUq51kd.js   245.72 kB │ gzip: 77.33 kB
+✓ built in 708ms
+EXIT 0
+COMMAND actual3: RW_E2E_BASE_URL=http://127.0.0.1:8081 RW_E2E_CREDENTIALS_FILE=<private local fixture> npm run test:e2e -- e2e/integration.spec.ts
+
+> reporterswatch-web@0.1.0 test:e2e
+> playwright test e2e/integration.spec.ts
+
+
+Running 3 tests using 1 worker
+
+(node:23412) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+Real editor MFA verified; starting browser import.
+Checking real MOV import.
+Checking real MP3 import.
+Checking invalid media rejection.
+Checking invalid media rejection.
+Checking session restore and logout.
+  ok 1 e2e\integration.spec.ts:82:1 › real MFA, encrypted import MP4/MOV/MP3, invalid files and session (18.0s)
+Real recovery MFA verified; checking denied import.
+  ok 2 e2e\integration.spec.ts:201:1 › real recovery role is denied upload (29.1s)
+Canonical synthetic fixture accepted; waiting for real worker review.
+Worker review, authenticated206, local-only masks and post-logout401 verified.
+  ok 3 e2e\integration.spec.ts:235:1 › real queued worker review protected Range player and local-only corrections (32.9s)
+
+  3 passed (1.4m)
+ACTUAL E2E EXIT 0
+FINAL COMMAND all7: RW_E2E_BASE_URL=http://127.0.0.1:8081 RW_E2E_CREDENTIALS_FILE=<private local fixture> npm run test:e2e
+
+> reporterswatch-web@0.1.0 test:e2e
+> playwright test
+
+
+Running 7 tests using 2 workers
+
+(node:30700) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:5204) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 1 e2e\smoke.spec.ts:83:1 › MFA form, empty dashboard, multipart upload, blocked detail, keyboard and mobile (912ms)
+  ok 3 e2e\smoke.spec.ts:129:1 › invalid upload is rejected visibly; checkbox selection is required (620ms)
+  ok 4 e2e\smoke.spec.ts:150:1 › queued processing review timeline and unsaved local mask corrections (5.1s)
+  ok 5 e2e\smoke.spec.ts:337:1 › worker failure never reveals a preview or original fallback (413ms)
+Real editor MFA verified; starting browser import.
+Checking real MOV import.
+Checking real MP3 import.
+Checking invalid media rejection.
+Checking invalid media rejection.
+Checking session restore and logout.
+  ok 2 e2e\integration.spec.ts:82:1 › real MFA, encrypted import MP4/MOV/MP3, invalid files and session (31.4s)
+Real recovery MFA verified; checking denied import.
+  ok 6 e2e\integration.spec.ts:201:1 › real recovery role is denied upload (29.2s)
+Canonical synthetic fixture accepted; waiting for real worker review.
+Worker review, authenticated206, local-only masks and post-logout401 verified.
+  ok 7 e2e\integration.spec.ts:235:1 › real queued worker review protected Range player and local-only corrections (33.0s)
+
+  7 passed (1.6m)
+FINAL ALL7 E2E EXIT 0

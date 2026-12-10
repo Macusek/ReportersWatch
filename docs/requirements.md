@@ -1,5 +1,44 @@
 # Mapowanie DIW — sprint 01
 
+## Aktualizacja Sprint 03 (2026-12-10)
+
+| Wymagania | Status S3 / dowód i ograniczenie |
+|---|---|
+| WF-01..08 | Zachowane MFA/RBAC/import/cechy; rozszerzone o prawdziwą kolejkę i trwałe statusy. |
+| WF-09..11 | Rzeczywiste czarne maski i tracking IoU; detekcje/OCR fixture jawne, baseline Haar dla innych danych, brak pełnych modeli tablic/OCR i pomiarów recall. |
+| WF-12..14 | Oddzielne ASR/PII/audio; kontrolowane ASR tylko fixture, regex PII, faktyczna cisza i prototypowy pitch-shift. Brak modelu PL/EN i odporności na re-identyfikację. |
+| WF-15..17 | Reporter nadal placeholder/UNCERTAIN, bez automatycznego wyłączenia twarzy/głosu; rozbieżności pozostają otwarte. |
+| WF-18 | Pierwszy rzeczywisty wynik MP4/H264/AAC lub MP3 na obsługiwanym fixture, raport zdarzeń i adapterów; to draft IN_REVIEW, nie wynik zatwierdzony. |
+| WF-22, NFW-17 | Worker i dostęp do preview blokują brak/awarię/niezgodność wyniku; brak bezpiecznego passthrough oryginału. Live nadal poza zakresem. |
+| WF-23..25 | Player, timeline i zdarzenia; korekty tylko w lokalnym modelu UI, bez zapisu/przeliczenia pliku, zatem WF-24/25 nie są ukończone. |
+| WF-26..27 | Brak akceptacji/eksportu; żadna awaria nie tworzy APPROVED/EXPORTED. |
+| WF-30, NFW-10..11 | Oryginały i drafty szyfrowane, raw tylko tmpfs, preview po auth/owner/retencji i pełnej weryfikacji GCM. Produkcyjne klucze/swap/rotacja nadal nieukończone. |
+| WF-32..35, NFW-13..14 | Statusy/historia/terminy/audyt rozwinięte; brak pełnego kasowania i produkcyjnej niezmienialności audytu. |
+| WF-19..21/29/36, NFW-01..07/18..19 | Brak RTSP, benchmarku jakości i sprzętu; nie deklarujemy recall/WER/4K/15s. |
+| NFW-15/16/20..22 | Rozwijane testy UI/lifecycle/awarii, osobne lokalne adaptery; brak pełnego audytu WCAG i testów wszystkich Must całego systemu. |
+
+Poniższe aktualizacje S2/S1 zachowano historycznie; raport bieżącego sprintu znajduje się w reports/sprint-03/.
+
+## Aktualizacja Sprint 02 (2026-12-09)
+
+| Wymagania | Status S2 | Dowód / ograniczenie |
+|---|---|---|
+| WF-01..03; NFW-11..12 | Implementacja demo | Hasło+TOTP, sesje/CSRF/RBAC i właściciel zadania. Brak produkcyjnego enrollmentu/resetu kont, HTTPS i pełnego hardeningu. |
+| WF-04, WF-15..17 | Placeholder/interfejs | Wybrany profil demo zapisany w zadaniu; nie jest biometrią ani automatycznym wyłączeniem reportera. |
+| WF-05..08; NFW-08 | Import i walidacja serwerowa | MP4/MOV/MP3, rzeczywiste sygnatury/strumienie, limity 30 min/720p–4K i kodeki, zapis cech. Limit prototypu 256 MiB, jeden import i ograniczony decode smoke. |
+| WF-09 | Baseline częściowy | Rzeczywista detekcja twarzy OpenCV, bez trackingu/pipeline'u i potwierdzonego recall. |
+| WF-10..14, WF-18 | Niewdrożone | Adaptery OCR/tablic sygnalizują brak implementacji. Brak ASR, redakcji głosu i końcowego wyniku. |
+| WF-22; NFW-17 | Import fail-closed | Przyjęty plik SAFE_BLOCKED, brak udostępniania oryginału/wyniku. Nie przetestowano awarii live. |
+| WF-23..27 | Poza S2 | Brak osi czasu, korekt, akceptacji i eksportu. |
+| WF-30; NFW-10 | Fundament wdrożony | AES-256-GCM oryginału, zaszyfrowane TOTP, plaintext tylko RAM/tmpfs, klucz poza wolumenem i Git. Swap/produkcja/rotacja pozostają ograniczeniem. |
+| WF-31 | Poza S2 | Nie ma odzyskiwania oryginału ani endpointu odszyfrowania. |
+| WF-32..34; NFW-14 | Częściowo | Retencja konfiguracyjna i widoczny expires_at/status, brak kompletnego kasowania. |
+| WF-35; NFW-13 | Częściowo | Zdarzenia auth/importu w AuditEvent bez treści/sekretów; brak produkcyjnej niezmienialności audytu. |
+| NFW-15, NFW-16, NFW-20..22 | Rozwinięte | Formularze/fokus, błędy fail-safe, testy auth/importu i niezależne lokalne adaptery. Nie deklarujemy pełnego WCAG ani testów każdego Must całego systemu. |
+| WF-19..21, WF-28..29, WF-36; NFW-01..07, NFW-18..19 | Poza S2 / niezmierzone | Brak RTSP, pełnego monitoringu i oznaczonego zbioru jakości/performance. |
+
+Poniższe mapowanie zachowuje stan historyczny S1; aktualne dowody S2 znajdują się w reports/sprint-02/report.md.
+
 Źródło: dostarczona DIW, §6 (WF/NFW), §11 (testy akceptacyjne). „Fundament” oznacza część techniczną, nie spełnienie wymagania.
 
 | Wymagania | Status S1 | Dowód / luka |

@@ -1,0 +1,116 @@
+..........................FF.....................F.                      [100%]
+================================== FAILURES ===================================
+___________________ test_real_validate_known_fixtures[mp4] ____________________
+
+binaries = 'C:\\Users\\macie\\Documents\\ChatGPT\\ReportersWatch\\tools\\bin\\win32\\ffmpeg.exe'
+extension = 'mp4'
+tmp_path = WindowsPath('C:/Users/macie/AppData/Local/Packages/OpenAI.Codex_2p2nqsd0c76g0/AC/#!sandbox.{08d375d4-4cfd-44b0-b0d9-2b16a98c429e}/Temp/pytest-of-macie/pytest-0/test_real_validate_known_fixtu0')
+
+    @pytest.mark.parametrize("extension", ["mp4", "mov", "mp3"])
+    def test_real_validate_known_fixtures(binaries, extension, tmp_path):
+        # Backend uses an opaque staging filename. Validation still uses original suffix.
+        staged = tmp_path / "opaque-upload"
+        shutil.copyfile(ROOT / "demo_data" / f"synthetic.{extension}", staged)
+>       result = validate_file(staged, f"source.{extension.upper()}")
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+media_core\tests\test_validation.py:28:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+media_core\src\media_core\probe.py:246: in validate_file
+    decode_smoke(path)
+media_core\src\media_core\probe.py:187: in decode_smoke
+    run_binary(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+args = ['C:\\Users\\macie\\Documents\\ChatGPT\\ReportersWatch\\tools\\bin\\win32\\ffmpeg.exe', '-nostdin', '-v', 'error', '-xerror', '-abort_on', ...]
+timeout = 15
+
+    def run_binary(args: list[str], *, timeout: float = 15) -> str:
+        try:
+            result = subprocess.run(
+                args,
+                capture_output=True,
+                text=True,
+                timeout=timeout,
+                check=True,
+                encoding="utf-8",
+                errors="replace",
+            )
+        except FileNotFoundError:
+            raise MediaError("Required local FFmpeg/FFprobe binary is unavailable") from None
+        except subprocess.TimeoutExpired:
+            raise MediaError("Media command timed out") from None
+        except subprocess.CalledProcessError:
+>           raise MediaError("Media command rejected the input") from None
+E           media_core.probe.MediaError: Media command rejected the input
+
+media_core\src\media_core\probe.py:48: MediaError
+___________________ test_real_validate_known_fixtures[mov] ____________________
+
+binaries = 'C:\\Users\\macie\\Documents\\ChatGPT\\ReportersWatch\\tools\\bin\\win32\\ffmpeg.exe'
+extension = 'mov'
+tmp_path = WindowsPath('C:/Users/macie/AppData/Local/Packages/OpenAI.Codex_2p2nqsd0c76g0/AC/#!sandbox.{08d375d4-4cfd-44b0-b0d9-2b16a98c429e}/Temp/pytest-of-macie/pytest-0/test_real_validate_known_fixtu1')
+
+    @pytest.mark.parametrize("extension", ["mp4", "mov", "mp3"])
+    def test_real_validate_known_fixtures(binaries, extension, tmp_path):
+        # Backend uses an opaque staging filename. Validation still uses original suffix.
+        staged = tmp_path / "opaque-upload"
+        shutil.copyfile(ROOT / "demo_data" / f"synthetic.{extension}", staged)
+>       result = validate_file(staged, f"source.{extension.upper()}")
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+media_core\tests\test_validation.py:28:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+media_core\src\media_core\probe.py:246: in validate_file
+    decode_smoke(path)
+media_core\src\media_core\probe.py:187: in decode_smoke
+    run_binary(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+args = ['C:\\Users\\macie\\Documents\\ChatGPT\\ReportersWatch\\tools\\bin\\win32\\ffmpeg.exe', '-nostdin', '-v', 'error', '-xerror', '-abort_on', ...]
+timeout = 15
+
+    def run_binary(args: list[str], *, timeout: float = 15) -> str:
+        try:
+            result = subprocess.run(
+                args,
+                capture_output=True,
+                text=True,
+                timeout=timeout,
+                check=True,
+                encoding="utf-8",
+                errors="replace",
+            )
+        except FileNotFoundError:
+            raise MediaError("Required local FFmpeg/FFprobe binary is unavailable") from None
+        except subprocess.TimeoutExpired:
+            raise MediaError("Media command timed out") from None
+        except subprocess.CalledProcessError:
+>           raise MediaError("Media command rejected the input") from None
+E           media_core.probe.MediaError: Media command rejected the input
+
+media_core\src\media_core\probe.py:48: MediaError
+_____________________ test_real_over_30_minutes_rejected ______________________
+
+binaries = 'C:\\Users\\macie\\Documents\\ChatGPT\\ReportersWatch\\tools\\bin\\win32\\ffmpeg.exe'
+tmp_path = WindowsPath('C:/Users/macie/AppData/Local/Packages/OpenAI.Codex_2p2nqsd0c76g0/AC/#!sandbox.{08d375d4-4cfd-44b0-b0d9-2b16a98c429e}/Temp/pytest-of-macie/pytest-0/test_real_over_30_minutes_reje0')
+
+    def test_real_over_30_minutes_rejected(binaries, tmp_path):
+        # Sparse solid frames make a real >30min timeline without 30min of computation.
+        path = tmp_path / "long.mp4"
+        encode(
+            binaries,
+            path,
+            ["-f", "lavfi", "-i", "color=size=1280x720:rate=1/600"],
+            ["-t", "1801", "-c:v", "libx264", "-preset", "ultrafast"],
+        )
+>       with pytest.raises(MediaError, match="30 minutes|Duration"):
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       Failed: DID NOT RAISE MediaError
+
+media_core\tests\test_validation.py:152: Failed
+=========================== short test summary info ===========================
+FAILED media_core\tests\test_validation.py::test_real_validate_known_fixtures[mp4]
+FAILED media_core\tests\test_validation.py::test_real_validate_known_fixtures[mov]
+FAILED media_core\tests\test_validation.py::test_real_over_30_minutes_rejected
+3 failed, 48 passed in 9.11s

@@ -72,11 +72,39 @@ class MediaMetadata(Contract):
 class ProcessingRequest(Contract):
     job_id: UUID
     source: Path = Field(repr=False)
+    output_dir: Path | None = Field(default=None, repr=False)
     face_enabled: bool = True
     text_enabled: bool = True
     voice_enabled: bool = True
     audio_pii_enabled: bool = True
     reporter_reference_assets: tuple[Path, ...] = Field(default=(), repr=False)
+
+
+class ReviewEvent(TimeRange):
+    id: str
+    kind: Literal["FACE", "PLATE", "TEXT", "AUDIO_PII", "VOICE"]
+    bbox: BoundingBox | None = None
+    track_id: str | None = None
+    confidence: float | None = Field(default=None, ge=0, le=1)
+    is_placeholder: bool
+    adapter: str
+
+
+class AdapterInfo(Contract):
+    name: str
+    modality: Literal["image", "audio"]
+    is_placeholder: bool
+
+
+class ReviewReport(Contract):
+    duration_ms: int = Field(gt=0)
+    width: int | None = Field(default=None, gt=0)
+    height: int | None = Field(default=None, gt=0)
+    media_type: Literal["video/mp4", "audio/mpeg"]
+    events: tuple[ReviewEvent, ...] = ()
+    adapters: tuple[AdapterInfo, ...] = ()
+    demo: bool = True
+    warning: str
 
 
 class ProcessingResult(Contract):
@@ -85,6 +113,7 @@ class ProcessingResult(Contract):
     output_path: Path | None = Field(default=None, repr=False)
     demo: bool = True
     reason: str
+    review: ReviewReport | None = None
 
     @model_validator(mode="after")
     def blocked_has_no_output(self) -> "ProcessingResult":

@@ -38,6 +38,8 @@ class User(Base):
     password_hash: Mapped[str | None] = mapped_column(String(255))
     mfa_enabled: Mapped[bool] = mapped_column(Boolean, default=False)
     active: Mapped[bool] = mapped_column(Boolean, default=False)
+    totp_ciphertext: Mapped[str | None] = mapped_column(String(512))
+    last_totp_counter: Mapped[int] = mapped_column(default=-1)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=lambda: datetime.now(UTC)
     )
@@ -61,6 +63,14 @@ class MediaJob(Base):
     language_scope: Mapped[list[str]] = mapped_column(JSON, default=lambda: ["pl", "en"])
     version: Mapped[int] = mapped_column(default=1)
     checksum: Mapped[str | None] = mapped_column(String(64))
+    reporter_profile_id: Mapped[str | None] = mapped_column(String(100))
+    media_metadata: Mapped[dict | None] = mapped_column(JSON)
+    encrypted_object_key: Mapped[str | None] = mapped_column(String(100))
+    size_bytes: Mapped[int | None] = mapped_column()
+    status_history: Mapped[list[dict] | None] = mapped_column(JSON)
+    processing_error: Mapped[str | None] = mapped_column(String(200))
+    draft_object_key: Mapped[str | None] = mapped_column(String(100))
+    review_report: Mapped[dict | None] = mapped_column(JSON)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=lambda: datetime.now(UTC)
     )
@@ -80,3 +90,17 @@ class AuditEvent(Base):
     timestamp: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=lambda: datetime.now(UTC)
     )
+
+
+class AuthSession(Base):
+    __tablename__ = "auth_sessions"
+    token_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"), index=True)
+    expires_epoch: Mapped[int] = mapped_column()
+
+
+class LoginThrottle(Base):
+    __tablename__ = "login_throttle"
+    bucket: Mapped[str] = mapped_column(String(64), primary_key=True)
+    failures: Mapped[int] = mapped_column(default=0)
+    reset_epoch: Mapped[int] = mapped_column()

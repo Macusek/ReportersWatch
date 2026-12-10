@@ -1,0 +1,18 @@
+{
+  "health": {
+    "http": 200,
+    "data": {
+      "status": "ok",
+      "api": "ok",
+      "db": "ok"
+    }
+  },
+  "ready": {
+    "http": 200,
+    "data": {
+      "status": "ok",
+      "api": "ok",
+      "db": "ok"
+    }
+  }
+}

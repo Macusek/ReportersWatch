@@ -1,0 +1,65 @@
+Backend sprint03 - rzeczywista walidacja lokalna, 2026-12-10
+Host Windows, Python3.12.14, istniejące środowisko .venv-sprint02.
+Zachowano niezacommitowane zmiany sprintu2; brak commit/push.
+
+Instalacja:
+./.venv-sprint02/Scripts/python.exe -m pip install rq redis
+PASS: rq3.0.1 redis8.2.0 (wersje przypięte w backend/pyproject.toml).
+./.venv-sprint02/Scripts/python.exe -m pip install -e media_core
+PASS: lokalny pakiet oraz numpy2.2.6/opencv-python-headless4.12.0.88.
+Dokumentację faktycznego RQ3 API i JSONserializer sprawdzono w zainstalowanym źródle pakietu;
+niezgodny argument log_result_lifespan usunięto przed uruchomieniem workera.
+
+$env:PYTHONPATH='backend/src;media_core/src'
+./.venv-sprint02/Scripts/python.exe -m reporterswatch_api.export_contract contracts
+PASS: OpenAPI0.3 wraz z ReviewResponse/ReviewEvent/AdapterInfo/StatusHistoryEntry;
+prywatny cookieauth, CSRF, HTTPRange i odpowiedzi409/410/416.
+
+./.venv-sprint02/Scripts/python.exe -m ruff check backend --fix
+Wstępnie znalezione problemy importów, formatowania i nieużywanych zmiennych naprawiono.
+./.venv-sprint02/Scripts/python.exe -m ruff format backend
+PASS.
+./.venv-sprint02/Scripts/python.exe -m ruff check backend
+PASS: All checks passed!
+./.venv-sprint02/Scripts/python.exe -m ruff format --check backend
+PASS:26files already formatted.
+
+$env:PYTHONPATH='backend/src;media_core/src'
+$env:RW_FFMPEG=(Resolve-Path tools/bin/win32/ffmpeg.exe).Path
+$env:RW_FFPROBE=(Resolve-Path tools/bin/win32/ffprobe.exe).Path
+./.venv-sprint02/Scripts/python.exe -m pytest -c backend/pyproject.toml backend/tests -q --tb=short
+PASS:52passed,2skipped,3warnings in50.16s.
+SKIP: PostgreSQL migration (RW_TEST_DATABASE_URL absent), Redis integration (RW_TEST_REDIS_URL absent).
+Warnings: dependency OpenTelemetry _logs deprecation, Starlette TestClient/httpx deprecation,
+SQLite datetime adapter deprecation. FastAPI telemetry jest jawnie wyłączone.
+
+Po dodaniu trzech regresji bezpieczeństwa (awaria callback/cleanup/termin w trakcie streamu):
+./.venv-sprint02/Scripts/python.exe -m pytest -c backend/pyproject.toml backend/tests/test_offline.py -q --tb=short
+PASS:23passed,1skipped,2warnings in32.59s.
+SKIP: opcjonalny Redis. Nowe regresje PASS. Root wykonuje końcową pełną integrację Linux/PostgreSQL/Redis oddzielnie.
+Testy HTTP wykonano poza sandboxem z powodu ustalonej blokady socketpair asyncio w sandboxie Windows.
+Nie zapisywano poświadczeń, kodów MFA ani transkrypcji w artefaktach.
+
+Rzeczywiście sprawdzone:
+- Upload prawdziwych syntetycznychMP4/MOV/MP3, zachowaneMFA/CSRF/RBAC i AESGCMoryginału;
+- NEW/VALIDATING/QUEUED z rzeczywistymi timestampami, enqueue dopiero po widocznym commicieDB;
+- PROCESSING/IN_REVIEW, idempotencja kolejnego wykonaniaUUID, FAILED przy błędzie kolejki i brakdraftu;
+- Oddzielne szyfrogramy originals/drafts, zgodnośćAADuuid:version, zgodność z legacyS2rootobject;
+- rzeczywisty OfflineMediaProcessor na canonical offline-demo.mp4 -> IN_REVIEW -> szyfrowanyMP4draft -> chroniony podgląd;
+- GCMtamper nagłówka/ciphertext/tagu, złyklucz, zastąpieniedraftuoryginałem:409bezplaintext, SAFE_BLOCKED;
+- tamperoryginału:FAILEDbezuruchomieniaskutecznegopipeline i bezdraftu;
+- owner/ADMIN, brak sesji401, cudzy zasób404, brakdraftu409, expired410;
+- pojedyncze Range otwarte/zamknięte/suffix/limit206 i błędne/wielokrotne416;
+- tmpcleanup po pełnym/Range/błędnympreview, worker failure callback usuwa częściowy draft i rawtmp;
+- generator kończy plaintext po terminie retencji; niepowodzenie cleanup wycofuje IN_REVIEW doFAILED;
+- queuejob odrzuca zewnętrznefunc, ścieżki zamiastUUID, dodatkowekwargs/args/instancję;
+- testRedis opcjonalny sprawdza realnyJSONUUID-only i reset nieautoryzowanych callbacków/webhooków bezFLUSHDB;
+- migracjehead/up/down i zgodnośćOpenAPI; brak endpointów approve/export/original.
+
+Runtime:
+Backendimage rootcontext, entrypoint [worker] uruchamia UID1000worker, healthmodule --healthcheck.
+Worker używa zweryfikowanego tmpfs. Diagnostyczny testWindows jawnie wstrzykuje syntetyczny bufor;
+media_core pozwala tam na dysk tylko po zgodnościSHA256 własnego fixture. Runtime nie włącza takiego obejścia.
+RQ JSONarg to tylkoUUID; dane/review/path/sekrety nie są przekazywane w Redis; result_ttl0/failure_ttl0.
+Statusreview nie oznacza zatwierdzenia, publikacji ani bezpiecznego wykorzystania produkcyjnego.
+Brak deklaracji recall/WER/re-identyfikacji/4K/live15s. Pełny schedulerretencji/rotacja/odzyskiwanie pozostają poza tym sprintem.

@@ -1,11 +1,14 @@
 FROM python:3.12-slim
 WORKDIR /app
-COPY pyproject.toml ./
-COPY src ./src
-RUN pip install --no-cache-dir .
-COPY alembic.ini ./
-COPY migrations ./migrations
-RUN useradd --create-home appuser
-USER appuser
+RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg gosu && rm -rf /var/lib/apt/lists/*
+COPY media_core /media_core
+COPY backend/pyproject.toml ./
+COPY backend/src ./src
+RUN pip install --no-cache-dir /media_core .
+COPY backend/alembic.ini ./
+COPY backend/migrations ./migrations
+COPY demo_data /app/demo_data
+COPY backend/entrypoint.sh /entrypoint.sh
+RUN useradd --uid 1000 --create-home appuser && chmod 755 /entrypoint.sh
 EXPOSE 8000
-CMD ["sh", "-c", "alembic upgrade head && uvicorn reporterswatch_api.main:app --host 0.0.0.0 --port 8000 --no-access-log"]
+ENTRYPOINT ["/entrypoint.sh"]

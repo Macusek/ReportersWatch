@@ -1,0 +1,97 @@
+Sprint 03 / Jacob — actual media implementation and evidence, 2026-12-10
+Baseline: existing uncommitted S2 changes retained. No commits/push created.
+
+Implemented:
+  media_core 0.3.0 OfflineMediaProcessor, ReviewReport/ReviewEvent/AdapterInfo,
+  FFmpeg BGR decode -> Detector -> IoU tracker -> black16px-margin masks ->
+  fresh H264 encode; separate ASR/regex/PCM-silence/pitch adapters; final
+  H264/AAC MP4 (audio-only codec path MP3), mux/codec/dimension/duration check.
+  Only first video/audio tracks normalized; extra input tracks are dropped,
+  never copied into output. Uncertainty/lost tracks produce full black frame.
+  No approval/export or biometric exemption. CFR guard; stage/time/size budgets.
+
+Synthetic fixture provenance:
+  PASS ./.venv-media02/Scripts/python.exe demo_data/generate_offline.py
+  Generated original CC0 3s1280x720@6FPS moving cartoon + test email + tones,
+  NOT real faces, speech or identity. SHA256 is in demo_data/offline-demo.json.
+  Canonical film/manifest copied as-is into image; NOT regenerated in build.
+  Fixture detectors/OCR/ASR are manual annotations activated by content SHA,
+  not filename, extension or UI. Ordinary missing OCR/ASR => SAFE_BLOCKED.
+  RAW transcripts/text never serialized into ReviewReport or logs.
+
+Native environment: Windows x64, Python3.12.14, OpenCV4.12.0.88, NumPy2.2.6,
+  pytest9.2.0, Ruff0.17.6; existing local FFmpeg/FFprobe8.0.1 essentials gyan.dev.
+  $env:RW_FFMPEG = (Resolve-Path tools/bin/win32/ffmpeg.exe).Path
+  $env:RW_FFPROBE = (Resolve-Path tools/bin/win32/ffprobe.exe).Path
+
+Actual first pipeline call:
+  ./.venv-media02/Scripts/python.exe -c "from pathlib import Path; from uuid import uuid4; from media_core.pipeline import OfflineMediaProcessor; from media_core.models import ProcessingRequest; r=OfflineMediaProcessor(allow_synthetic_disk=True).process(ProcessingRequest(job_id=uuid4(),source=Path('demo_data/offline-demo.mp4'),output_dir=Path('reports/sprint-03/artifacts'))); print(r.status,r.reason); Path('reports/sprint-03/artifacts/offline-result.json').write_text(r.model_dump_json(indent=2),encoding='utf-8')"
+  PASS IN_REVIEW,38events,3sMP4H264AAC. Output is draft requiring manual review.
+  offline-result.json references actual draft-943c08b9-ecfd-4e76-96bb-b70388d994e3.mp4.
+
+PASS ./.venv-media02/Scripts/python.exe -m media_core process demo_data/offline-demo.mp4 reports/sprint-03/artifacts --synthetic-fixture
+  Safe JSON captured offline-cli.json; new draft-de054b77-31b0-4f45-abb6-a8204aa00ce0.mp4.
+  Diagnostic disk exception is explicit and applies ONLY to SHA-verified
+  entirely synthetic fixture. Default worker constructor requires tmpfs;
+  unknown source also requires tmpfs, no fallback on Windows/disk.
+
+PASS ./.venv-media02/Scripts/python.exe reports/sprint-03/artifacts/measure-synthetic-draft.py
+  Actual pixel/signal checks in synthetic-transform-checks.json:
+    source/draft samples48128/48128 at16kHz (AAC framing included);
+    face-region meanBGR168.5336507936508 ->0.0;
+    masked text-region meanBGR0.0;
+    central manually marked synthetic PII interval RMS7205.18013984185 ->0.0;
+    original/shifted tone peak440Hz ->524Hz.
+  These measure transformations on tones/pixels, NOT model recall/ASR accuracy
+  or identity protection. Pictures offline-input-frame.png/offline-draft-frame.png
+  actually decoded from input/output; draft visually inspected with black
+  face/text masks and original synthetic/manual-placeholder notices visible.
+
+Testing, initial and final:
+  Initial lint FAIL BLE001 broad catch at adapter boundary plus import ordering.
+  Ordering fixed; broad catch intentionally documented/noqa at fail-closed
+  third-party adapter boundary, returns safe generic reason and deletes partials.
+  Initial implemented test suite73PASS in9.40s (media-pytest-initial.txt).
+  Added tmpfs-source, missing-adapter and incompatible-CFR cases.
+  PASS ./.venv-media02/Scripts/python.exe -m pytest media_core/tests -q
+    FINAL76passed20.29s, zero skip (media-pytest.txt).
+  PASS ./.venv-media02/Scripts/python.exe -m ruff check media_core demo_data
+    All checks passed! (media-ruff.txt).
+  PASS ./.venv-media02/Scripts/python.exe -m ruff format --check media_core demo_data
+    21files already formatted (media-format.txt).
+  PASS git diff --check -- media_core demo_data
+
+Meaningful new tests:
+  actual motion-following mask pixels+margin, H264/AAC draft different from
+  source, actual silence RMS and pitch FFT change/duration, policy flags
+  leave unselected TEXT/VOICE unchanged, no transcript in review, honest
+  placeholder/nullconfidence, SHA matches after rename but rejects modified
+  contents, default disk denied, unknown source not enabled by diagnostic
+  switch, Haar uncertainty creates black frame, IoU IDs/loss, regex limitations,
+  PCM exact-sample margins, adapter failure/partial/intermediate cleanup,
+  resource budget and incompatible CFR block with no output.
+
+Linux verification:
+  Initial FAIL stale reporterswatch-media:latest image was S1 and lacked
+  cv2/numpy:3collection errors. Preserved media-pytest-linux-stale-image.txt;
+  no product defect hidden, rebuilt current image.
+  PASS docker build -f media_core/Dockerfile -t reporterswatch-media:sprint03 .
+    Actual build log media-docker-build.txt; installs media_core0.3.0,
+    pinned OpenCV/NumPy. ENV RW_OFFLINE_FIXTURE_DIR=/app/demo_data.
+    Build regenerates ONLY S1/S2 fixture, not canonical offline-demo.
+  PASS docker run --rm --entrypoint python --tmpfs /run/media-tests:rw,nosuid,nodev,size=768m -e TMPDIR=/run/media-tests -e PYTHONPATH=/workspace/media_core/src -e RW_OFFLINE_FIXTURE_DIR=/workspace/demo_data --mount type=bind,source=C:/Users/macie/Documents/ChatGPT/ReportersWatch/media_core,target=/workspace/media_core,readonly --mount type=bind,source=C:/Users/macie/Documents/ChatGPT/ReportersWatch/demo_data,target=/workspace/demo_data,readonly reporterswatch-media:sprint03 -m pytest /workspace/media_core/tests -q -p no:cacheprovider
+    FINAL76passed17.58s, zero skip (media-pytest-linux.txt).
+    No DB/services/secrets mounted; all processing-test temporaries on tmpfs.
+
+Limits/debt:
+  Max240frames,128MiB EACH decoded/masked rawvideo,64MiB audio per intermediate,
+  5000events,60FPS,CFR only. FFmpeg pipeline60s per invocation; validation15s.
+  Worker must bound total job runtime and tmpfs/cgroup; larger supported-format
+  inputs may be safely blocked. Missing/failed adapters or budget => no result;
+  cleanup errors request worker tmpfs cleanup explicitly. Processing source and
+  destination tmpfs required except explicit SHA-synthetic diagnostic case.
+  Real ASR/OCR/plate models and reliable reporter identity absent. Unknown
+  MP3 with voice selected is blocked until a real ASR adapter exists; audio-only
+  MP3 output branch is implemented, not claimed end-to-end measured in this sprint.
+  No production anonymity, recall, WER, re-identification,30min4K or live15s
+  benchmark. Pitch-shift is a prototype transformation, not an identity guarantee.

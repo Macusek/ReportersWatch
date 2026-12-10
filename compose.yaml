@@ -16,19 +16,35 @@ services:
     restart: unless-stopped
   redis:
     image: redis:7.2-alpine
-    command: [redis-server, --save, '', --appendonly, 'no']
+    command: [redis-server, --save, '', --appendonly, 'yes']
+    volumes:
+      - redis_queue:/data
     healthcheck:
       test: [CMD, redis-cli, ping]
       interval: 5s
       timeout: 3s
       retries: 20
   api:
-    build: ./backend
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
     environment:
       RW_ENV: dev
       RW_DATABASE_URL: postgresql+psycopg://reporterswatch:${RW_DEV_DB_PASSWORD:?Run python scripts/configure_dev.py first}@db:5432/reporterswatch
       RW_REDIS_URL: redis://redis:6379/0
       RW_RETENTION_SECONDS: 86400
+      RW_ENCRYPTION_KEY: ${RW_ENCRYPTION_KEY:?Run python scripts/configure_dev.py first}
+      RW_ENABLE_DEV_ACCOUNTS: 'true'
+      RW_DEV_ACCOUNTS_FILE: /run/reporterswatch-secrets/demo-accounts.json
+      RW_STORAGE_DIR: /var/lib/reporterswatch
+      RW_TEMP_DIR: /run/reporterswatch-tmp
+      RW_OFFLINE_FIXTURE_DIR: /app/demo_data
+      TMPDIR: /run/reporterswatch-tmp
+    volumes:
+      - encrypted_media:/var/lib/reporterswatch
+      - ./secrets:/run/reporterswatch-secrets:ro
+    tmpfs:
+      - /run/reporterswatch-tmp:rw,noexec,nosuid,size=536870912,uid=1000,gid=1000,mode=0700
     ports:
       - '127.0.0.1:8001:8000'
     depends_on:
@@ -41,8 +57,38 @@ services:
       interval: 5s
       timeout: 5s
       retries: 20
+  worker:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    command: [worker]
+    environment:
+      RW_ENV: dev
+      RW_DATABASE_URL: postgresql+psycopg://reporterswatch:${RW_DEV_DB_PASSWORD:?Run python scripts/configure_dev.py first}@db:5432/reporterswatch
+      RW_REDIS_URL: redis://redis:6379/0
+      RW_RETENTION_SECONDS: 86400
+      RW_ENCRYPTION_KEY: ${RW_ENCRYPTION_KEY:?Run python scripts/configure_dev.py first}
+      RW_ENABLE_DEV_ACCOUNTS: 'false'
+      RW_STORAGE_DIR: /var/lib/reporterswatch
+      RW_TEMP_DIR: /run/reporterswatch-tmp
+      RW_OFFLINE_FIXTURE_DIR: /app/demo_data
+      TMPDIR: /run/reporterswatch-tmp
+    volumes:
+      - encrypted_media:/var/lib/reporterswatch
+    tmpfs:
+      - /run/reporterswatch-tmp:rw,noexec,nosuid,size=536870912,uid=1000,gid=1000,mode=0700
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: [CMD, python, -m, reporterswatch_api.worker, --healthcheck]
+      interval: 5s
+      timeout: 5s
+      retries: 20
   web:
     build: ./frontend
+    tmpfs:
+      - /var/cache/nginx:rw,noexec,nosuid,size=536870912,uid=101,gid=101,mode=0700
     ports:
       - '127.0.0.1:8081:80'
     depends_on:
@@ -50,3 +96,5 @@ services:
         condition: service_healthy
 volumes:
   postgres_data:
+  encrypted_media:
+  redis_queue:

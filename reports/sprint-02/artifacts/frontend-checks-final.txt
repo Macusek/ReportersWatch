@@ -1,0 +1,101 @@
+FINAL COMMAND npm run format:check
+
+> reporterswatch-web@0.1.0 format:check
+> prettier --check src e2e scripts *.ts *.js *.json *.html
+
+Checking formatting...
+All matched files use Prettier code style!
+EXIT 0
+FINAL COMMAND npm run api:check
+
+> reporterswatch-web@0.1.0 api:check
+> node scripts/generate-api.mjs --check
+
+EXIT 0
+FINAL COMMAND npm run lint
+
+> reporterswatch-web@0.1.0 lint
+> eslint .
+
+EXIT 0
+FINAL COMMAND npm run test
+
+> reporterswatch-web@0.1.0 test
+> vitest run
+
+
+ RUN  v4.1.12 C:/Users/macie/Documents/ChatGPT/ReportersWatch/frontend
+
+
+ Test Files  1 passed (1)
+      Tests  12 passed (12)
+   Start at  21:39:20
+   Duration  4.30s (transform 150ms, setup 417ms, import 256ms, tests 2.14s, environment 1.20s)
+
+EXIT 0
+FINAL COMMAND npm run build
+
+> reporterswatch-web@0.1.0 build
+> tsc -b && vite build
+
+vite v7.3.8 building client environment for production...
+transforming...
+✓ 33 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   0.47 kB │ gzip:  0.31 kB
+dist/assets/index-DLmdD4Hk.css   10.40 kB │ gzip:  3.04 kB
+dist/assets/index-CuGtxtc2.js   236.96 kB │ gzip: 74.50 kB
+✓ built in 780ms
+EXIT 0
+FINAL AFTER LIMIT TEXT: npm run format:check
+
+> reporterswatch-web@0.1.0 format:check
+> prettier --check src e2e scripts *.ts *.js *.json *.html
+
+Checking formatting...
+All matched files use Prettier code style!
+EXIT 0
+FINAL AFTER LIMIT TEXT: npm run api:check
+
+> reporterswatch-web@0.1.0 api:check
+> node scripts/generate-api.mjs --check
+
+EXIT 0
+FINAL AFTER LIMIT TEXT: npm run lint
+
+> reporterswatch-web@0.1.0 lint
+> eslint .
+
+EXIT 0
+FINAL AFTER LIMIT TEXT: npm run test
+
+> reporterswatch-web@0.1.0 test
+> vitest run
+
+
+ RUN  v4.1.12 C:/Users/macie/Documents/ChatGPT/ReportersWatch/frontend
+
+
+ Test Files  1 passed (1)
+      Tests  12 passed (12)
+   Start at  21:39:57
+   Duration  4.60s (transform 157ms, setup 416ms, import 258ms, tests 2.29s, environment 1.35s)
+
+EXIT 0
+FINAL AFTER LIMIT TEXT: npm run build
+
+> reporterswatch-web@0.1.0 build
+> tsc -b && vite build
+
+vite v7.3.8 building client environment for production...
+transforming...
+✓ 33 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   0.47 kB │ gzip:  0.31 kB
+dist/assets/index-DLmdD4Hk.css   10.40 kB │ gzip:  3.04 kB
+dist/assets/index-CLxTp09m.js   237.01 kB │ gzip: 74.53 kB
+✓ built in 770ms
+EXIT 0
+Post test-selector correction: npm run format:check; npm run lint; npm run api:check; git diff --check -- . : all EXIT0. Final Playwright all4PASS43.5s (frontend-e2e-final.txt).

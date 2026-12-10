@@ -1,0 +1,55 @@
+Backend sprint 02 - actual local validation, 2026-12-09
+Host: Windows, bundled Python 3.12.14, environment .venv-sprint02.
+
+Dependency setup:
+C:/Program Files/WindowsApps/OpenAI.CodexPrimaryRuntime.v26-1123-915-0_26.1123.915.0_x64__3k8sg7r9htsxt/dependencies/python/python.exe -m venv .venv-sprint02
+./.venv-sprint02/Scripts/python.exe -m pip install -e "backend[dev]" pyotp cryptography python-multipart
+PASS outside sandbox. API dependency pins updated to pyotp2.12.4 cryptography51.0.1 python-multipart0.0.34.
+./.venv-sprint02/Scripts/python.exe -m pip install --force-reinstall --no-deps --no-binary sqlalchemy sqlalchemy==2.1.9
+PASS. Pure-Python cached wheel avoids Windows native DLL application-control issue observed in sprint 1.
+
+$env:PYTHONPATH='backend/src;media_core/src'
+./.venv-sprint02/Scripts/python.exe -m reporterswatch_api.export_contract contracts
+PASS. OpenAPI0.2 + exact shared status/role contract regenerated. Cookie security scheme, CSRF header, errors and multipart schema included.
+
+./.venv-sprint02/Scripts/python.exe -m ruff check backend --fix
+Initial formatting/import/unused-variable issues found and corrected.
+./.venv-sprint02/Scripts/python.exe -m ruff format backend
+PASS.
+./.venv-sprint02/Scripts/python.exe -m ruff check backend
+PASS: All checks passed!
+./.venv-sprint02/Scripts/python.exe -m ruff format --check backend
+PASS: 19 files already formatted.
+
+$env:PYTHONPATH='backend/src;media_core/src'
+$env:RW_FFMPEG=(Resolve-Path tools/bin/win32/ffmpeg.exe).Path
+$env:RW_FFPROBE=(Resolve-Path tools/bin/win32/ffprobe.exe).Path
+./.venv-sprint02/Scripts/python.exe -m pytest -c backend/pyproject.toml backend/tests -q --tb=short
+Initial run: FAIL 28 passed,1 failed,1 skipped. Missing-key path raised ValueError in CSRF; fixed to sanitized HTTP503.
+Second run: PASS 29 passed,1 skipped,2 warnings in21.01s.
+After adding buffer/adapter/lock/transaction failure and OpenAPI security assertions:
+PASS 31 passed,1 skipped,2 warnings in21.97s.
+SKIP: PostgreSQL migration, RW_TEST_DATABASE_URL absent locally. Root integration performs actual Linux/PostgreSQL checks separately.
+Warnings: dependency OpenTelemetry _logs deprecation and Starlette TestClient/httpx deprecation. FastAPI telemetry explicitly disabled by application.
+Tests executed outside sandbox because Windows sandbox blocks asyncio socketpair used by TestClient, as established in sprint1.
+
+Final targeted check after adding existing-sprint1 upgrade regression and making CSRF compare Unicode-safe:
+./.venv-sprint02/Scripts/python.exe -m pytest -c backend/pyproject.toml backend/tests/test_migrations.py::test_upgrade_from_sprint01_preserves_existing_account backend/tests/test_auth_import.py::test_totp_replay_session_expiry_logout_and_csrf -q --tb=short
+PASS:2 passed,3 warnings in3.14s. Extra warning sqlite datetime adapter in migration regression.
+Lint/format repeated afterwards PASS,19Python files.
+
+Coverage exercised:
+- bad/missing password or MFA; no session before both factors; generic422 without echoing credentials;
+- replay rejection; hashed persisted tokens; encrypted TOTP; scrypt hashes; cookie flags;
+- session expiry/logout revocation; CSRF; same-origin check; JSON/login rate limits;
+- anonymous/recovery-role denial; owner-only retrieval and ADMIN access; no original route;
+- actual synthetic MP4,MOV,MP3 probe+decode/import metadata and ciphertext AES256GCM roundtrip, checksum,size;
+- invalid signature/suffix/features/profile, oversized body, unsafe buffer, absent key/adapter;
+- busy import lock, processing failure, partial ciphertext failure and DB commit failure cleanup;
+- OpenAPI exact match plus explicit cookie/CSRF/error contract;
+- fresh schema up/down; idempotent explicit dev seed; existing sprint1 disabled user preserved by migration.
+
+No real anonymization, recall/WER, re-identification resistance, 4K throughput, RTSP or15second latency claim.
+Original retention scheduler, key rotation/recovery and encrypted orphan sweep after process crash remain future work.
+Local import staging in tests is explicitly injected temporary storage only under RW_ENV=test with synthetic inputs.
+Runtime dev import rejects non-tmpfs storage instead of plaintext host-disk fallback.

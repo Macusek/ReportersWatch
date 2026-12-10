@@ -1,0 +1,8 @@
+{
+  "scenario": "actual server upload over 30 minutes",
+  "http": 422,
+  "new_jobs": 0,
+  "response": {
+    "detail": "Nieobs\u0142ugiwany lub uszkodzony materia\u0142. Sprawd\u017a format, kodeki i zakres danych."
+  }
+}

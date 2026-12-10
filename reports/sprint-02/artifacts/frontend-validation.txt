@@ -1,0 +1,146 @@
+Sprint02 frontend validation 2026-12-09; initial failures: npm commands mistakenly invoked at repo root (no package.json), lint rejected render ref access (replaced useCallback); component tests revealed jsdom27 required-file validity behavior (test submits event, real browser validates click), localStorage unavailable in Node26 (removed irrelevant assertion). Fixed before final checks.
+COMMAND npm run api:check
+
+> reporterswatch-web@0.1.0 api:check
+> node scripts/generate-api.mjs --check
+
+EXIT 0
+COMMAND npm run lint
+
+> reporterswatch-web@0.1.0 lint
+> eslint .
+
+EXIT 0
+COMMAND npm run test
+
+> reporterswatch-web@0.1.0 test
+> vitest run
+
+
+ RUN  v4.1.12 C:/Users/macie/Documents/ChatGPT/ReportersWatch/frontend
+
+
+ Test Files  1 passed (1)
+      Tests  12 passed (12)
+   Start at  21:21:15
+   Duration  4.77s (transform 173ms, setup 440ms, import 304ms, tests 2.19s, environment 1.49s)
+
+EXIT 0
+COMMAND npm run build
+
+> reporterswatch-web@0.1.0 build
+> tsc -b && vite build
+
+vite v7.3.8 building client environment for production...
+transforming...
+✓ 33 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   0.43 kB │ gzip:  0.30 kB
+dist/assets/index-DLmdD4Hk.css   10.40 kB │ gzip:  3.04 kB
+dist/assets/index-B5eyRYC4.js   236.92 kB │ gzip: 74.49 kB
+✓ built in 763ms
+EXIT 0
+COMMAND RW_E2E_BASE_URL=http://127.0.0.1:8081 RW_E2E_CREDENTIALS_FILE=<private local fixture> npm run test:e2e
+
+> reporterswatch-web@0.1.0 test:e2e
+> playwright test
+
+
+Running 3 tests using 2 workers
+
+(node:38936) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:28124) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 1 e2e\smoke.spec.ts:30:1 › MFA form, empty dashboard, multipart upload, blocked detail, keyboard and mobile (1.8s)
+  ok 3 e2e\smoke.spec.ts:51:1 › invalid upload is rejected visibly; checkbox selection is required (683ms)
+  x  2 e2e\integration.spec.ts:25:1 › real MFA, encrypted import MP4/MOV/MP3, invalid files, session and recovery RBAC (30.1s)
+
+
+  1) e2e\integration.spec.ts:25:1 › real MFA, encrypted import MP4/MOV/MP3, invalid files, session and recovery RBAC
+
+    Error: page.goto: net::ERR_CONNECTION_REFUSED at http://127.0.0.1:8081/
+    Call log:
+      - navigating to "http://127.0.0.1:8081/", waiting until "load"
+
+
+      15 |   // Wait for a fresh step to avoid replay of a code consumed by an earlier run.
+      16 |   await new Promise(resolveWait => setTimeout(resolveWait, 31000 - Date.now() % 30000))
+    > 17 |   await page.goto('/')
+         |              ^
+      18 |   await expect(page.getByLabel('Kod TOTP')).toBeVisible()
+      19 |   // Assign uncontrolled form inputs in one evaluation; private values are never
+      20 |   // included in locator.fill call logs, screenshots, traces, or attachments.
+        at privateLogin (C:\Users\macie\Documents\ChatGPT\ReportersWatch\frontend\e2e\integration.spec.ts:17:14)
+        at C:\Users\macie\Documents\ChatGPT\ReportersWatch\frontend\e2e\integration.spec.ts:34:3
+
+    Error Context: test-results\integration-real-MFA-encry-bb0a2-s-session-and-recovery-RBAC\error-context.md
+
+  1 failed
+    e2e\integration.spec.ts:25:1 › real MFA, encrypted import MP4/MOV/MP3, invalid files, session and recovery RBAC
+  2 passed (33.6s)
+E2E EXIT 1
+RERUN stable Compose: npm run test:e2e
+
+> reporterswatch-web@0.1.0 test:e2e
+> playwright test
+
+
+Running 3 tests using 2 workers
+
+(node:3884) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:39280) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 2 e2e\smoke.spec.ts:82:1 › MFA form, empty dashboard, multipart upload, blocked detail, keyboard and mobile (2.3s)
+  ok 3 e2e\smoke.spec.ts:132:1 › invalid upload is rejected visibly; checkbox selection is required (7.1s)
+  x  1 e2e\integration.spec.ts:64:1 › real MFA, encrypted import MP4/MOV/MP3, invalid files, session and recovery RBAC (13.4m)
+
+
+  1) e2e\integration.spec.ts:64:1 › real MFA, encrypted import MP4/MOV/MP3, invalid files, session and recovery RBAC
+
+    Test timeout of 150000ms exceeded.
+
+    Error: browserContext.close: Target page, context or browser has been closed
+
+      199 |     await recoveryPage.getByRole("button", { name: "Wyloguj" }).click();
+      200 |   } finally {
+    > 201 |     await recoveryContext.close();
+          |     ^
+      202 |   }
+      203 | });
+      204 |
+        at C:\Users\macie\Documents\ChatGPT\ReportersWatch\frontend\e2e\integration.spec.ts:201:5
+
+    Error Context: test-results\integration-real-MFA-encry-bb0a2-s-session-and-recovery-RBAC\error-context.md
+
+  Slow test file: e2e\integration.spec.ts (13.4m)
+  Consider running tests from slow files in parallel. See: https://playwright.dev/docs/test-parallel
+  1 failed
+    e2e\integration.spec.ts:64:1 › real MFA, encrypted import MP4/MOV/MP3, invalid files, session and recovery RBAC
+  2 passed (13.7m)
+E2E EXIT 1
+RERUN real cases split editor/recovery contexts, timeout150s/editor120s/recovery, safe stage diagnostics
+
+> reporterswatch-web@0.1.0 test:e2e
+> playwright test --grep real
+
+
+Running 2 tests using 1 worker
+
+(node:9692) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+Real editor MFA verified; starting browser import.
+Checking real MOV import.
+Checking real MP3 import.
+Checking invalid media rejection.
+Checking invalid media rejection.
+Checking session restore and logout.
+  ok 1 e2e\integration.spec.ts:81:1 › real MFA, encrypted import MP4/MOV/MP3, invalid files and session (18.0s)
+Real recovery MFA verified; checking denied import.
+  ok 2 e2e\integration.spec.ts:196:1 › real recovery role is denied upload (29.2s)
+
+  2 passed (49.8s)
+REAL E2E EXIT 0
+npm install --save-dev prettier: PASS; audit initially reported2 vulnerabilities in prior transitive cross-spawn/minimatch. npm audit fix (no force): PASS updated2compatiblepackages; audit0 vulnerabilities. npm run format: PASS. No runtime service added.

@@ -1,0 +1,81 @@
+FINAL rebuilt Compose image: RW_E2E_BASE_URL=http://127.0.0.1:8081 RW_E2E_CREDENTIALS_FILE=<private local fixture> npm run test:e2e
+
+> reporterswatch-web@0.1.0 test:e2e
+> playwright test
+
+
+Running 4 tests using 2 workers
+
+(node:27392) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:33768) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 1 e2e\smoke.spec.ts:82:1 › MFA form, empty dashboard, multipart upload, blocked detail, keyboard and mobile (893ms)
+  ok 3 e2e\smoke.spec.ts:128:1 › invalid upload is rejected visibly; checkbox selection is required (3.2s)
+Real editor MFA verified; starting browser import.
+Checking real MOV import.
+Checking real MP3 import.
+Checking invalid media rejection.
+Checking invalid media rejection.
+Checking session restore and logout.
+  ok 2 e2e\integration.spec.ts:82:1 › real MFA, encrypted import MP4/MOV/MP3, invalid files and session (15.0s)
+  x  4 e2e\integration.spec.ts:197:1 › real recovery role is denied upload (29.0s)
+
+
+  1) e2e\integration.spec.ts:197:1 › real recovery role is denied upload ───────────────────────────
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByRole('heading', { name: 'Twoje materiały' })
+    Expected: visible
+    Error: strict mode violation: getByRole('heading', { name: 'Twoje materiały' }) resolved to 2 elements:
+        1) <h1 tabindex="-1">Twoje materiały</h1> aka getByRole('heading', { name: 'Twoje materiały', exact: true })
+        2) <h3>Tu pojawią się Twoje materiały</h3> aka getByRole('heading', { name: 'Tu pojawią się Twoje materiały' })
+
+    Call log:
+      - Expect "toBeVisible" getByRole('heading', { name: 'Twoje materiały' }) with timeout 5000ms
+      - waiting for getByRole('heading', { name: 'Twoje materiały' })
+
+
+      64 |     await expect(
+      65 |       page.getByRole("heading", { name: "Twoje materiały" }),
+    > 66 |     ).toBeVisible();
+         |       ^
+      67 |   } finally {
+      68 |     // Error-context snapshots must never retain real MFA form values either.
+      69 |     await page
+        at privateLogin (C:\Users\macie\Documents\ChatGPT\ReportersWatch\frontend\e2e\integration.spec.ts:66:7)
+        at C:\Users\macie\Documents\ChatGPT\ReportersWatch\frontend\e2e\integration.spec.ts:210:3
+
+    Error Context: test-results\integration-real-recovery-role-is-denied-upload\error-context.md
+
+  1 failed
+    e2e\integration.spec.ts:197:1 › real recovery role is denied upload ────────────────────────────
+  3 passed (50.0s)
+EXIT 1
+Final first run3PASS/1FAIL: recovery assertion matched both h1 and emptylist h3; fixed exact heading selector (testonly). RERUN all4 on same finalimage:
+
+> reporterswatch-web@0.1.0 test:e2e
+> playwright test
+
+
+Running 4 tests using 2 workers
+
+(node:34592) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:15240) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 2 e2e\smoke.spec.ts:82:1 › MFA form, empty dashboard, multipart upload, blocked detail, keyboard and mobile (2.4s)
+  ok 3 e2e\smoke.spec.ts:128:1 › invalid upload is rejected visibly; checkbox selection is required (604ms)
+Real editor MFA verified; starting browser import.
+Checking real MOV import.
+Checking real MP3 import.
+Checking invalid media rejection.
+Checking invalid media rejection.
+Checking session restore and logout.
+  ok 1 e2e\integration.spec.ts:82:1 › real MFA, encrypted import MP4/MOV/MP3, invalid files and session (11.6s)
+Real recovery MFA verified; checking denied import.
+  ok 4 e2e\integration.spec.ts:197:1 › real recovery role is denied upload (29.0s)
+
+  4 passed (43.5s)
+EXIT 0

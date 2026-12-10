@@ -1,0 +1,30 @@
+{
+  "sha256": "f787b810dd1040180c5859b1714b5181321805246906504faa7ac2ee93ed8728",
+  "duration_ms": 3000,
+  "fps": 6,
+  "width": 1280,
+  "height": 720,
+  "face_bbox": {
+    "x": 140,
+    "y": 180,
+    "width": 180,
+    "height": 220
+  },
+  "face_dx_per_frame": 6,
+  "text_bbox": {
+    "x": 630,
+    "y": 420,
+    "width": 500,
+    "height": 65
+  },
+  "text": "demo@example.invalid",
+  "speech": [
+    {
+      "start_ms": 1000,
+      "end_ms": 1700,
+      "text": "demo@example.invalid",
+      "speaker": "UNCERTAIN"
+    }
+  ],
+  "warning": "Entirely synthetic CC0 clip. Face/OCR/ASR annotations are manual placeholders; audio is tones, not speech."
+}

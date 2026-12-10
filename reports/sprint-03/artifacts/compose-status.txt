@@ -1,0 +1,6 @@
+NAME                               IMAGE                            COMMAND                  SERVICE   CREATED         STATUS                   PORTS
+reporterswatch-sprint01-api-1      reporterswatch-sprint01-api      "/entrypoint.sh"         api       3 minutes ago   Up 3 minutes (healthy)   127.0.0.1:8001->8000/tcp
+reporterswatch-sprint01-db-1       postgres:17-alpine               "docker-entrypoint.s…"   db        2 weeks ago     Up 16 hours (healthy)    5432/tcp
+reporterswatch-sprint01-redis-1    redis:7.2-alpine                 "docker-entrypoint.s…"   redis     8 minutes ago   Up 8 minutes (healthy)   6379/tcp
+reporterswatch-sprint01-web-1      reporterswatch-sprint01-web      "/docker-entrypoint.…"   web       3 minutes ago   Up 3 minutes             127.0.0.1:8081->80/tcp
+reporterswatch-sprint01-worker-1   reporterswatch-sprint01-worker   "/entrypoint.sh work…"   worker    3 minutes ago   Up 3 minutes (healthy)   8000/tcp

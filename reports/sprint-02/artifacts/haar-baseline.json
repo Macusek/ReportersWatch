@@ -1,0 +1,9 @@
+{
+  "adapter": "opencv-haar-frontalface-baseline",
+  "demo": true,
+  "anonymized": false,
+  "confidence_calibrated": false,
+  "count": 0,
+  "detections": [],
+  "warning": "Frontal Haar baseline only; confidence=0 means uncalibrated. No recall claim."
+}

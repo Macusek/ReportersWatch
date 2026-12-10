@@ -1,5 +1,23 @@
 # Decyzje projektu — sprint 01
 
+## Aktualizacja Sprint 03 (2026-12-10)
+
+S2 pozostaje niezacommitowane i jest zachowane. Dodajemy jeden worker RQ na istniejącym Redis i trwałe stany/historię NEW→VALIDATING→QUEUED→PROCESSING→IN_REVIEW lub FAILED/SAFE_BLOCKED. Poprawny import nie udaje już gotowego wyniku. Draft ma osobny szyfrogram, dostęp wyłącznie po autoryzacji właściciela/ADMIN i w granicach retencji; GCM weryfikowane przed udostępnieniem plaintext. Nie ma funkcji akceptacji ani eksportu.
+
+Pierwszy offline pipeline działa na własnym fixture rozpoznanym SHA256. Kontrolowane detekcje/OCR/ASR są oznaczone placeholderami; obraz i audio naprawdę podlegają maskowaniu, wyciszeniu i pitch-shiftowi. Niepewny mówca nie jest uznawany za reportera. Dla zwykłych materiałów brak wymaganego adaptera lub przekroczenie budżetu oznacza blokadę/awarię, nigdy przekazanie oryginału jako wyniku. Brak gwarancji jakości/re-identyfikacji.
+
+UI ma odtwarzacz draftu, timeline i lokalne korekty masek. Lokalne zmiany nie zapisują się ani nie tworzą nowej wersji pliku; ten etap jest jawny i nie zastępuje przyszłego audytu/przeliczenia/akceptacji. Pozostają limity prototypu, niekompletna retencja/rotacja/TLS i brak RTSP. Szczegóły kontraktu: sprint-03-plan.md.
+
+## Aktualizacja Sprint 02 (2026-12-09)
+
+Sekcje poniżej opisują historyczny fundament S1. W S2 dodajemy lokalne hasło+TOTP, wygasające sesje cookie i serwerowy RBAC/CSRF. Publiczny `/jobs` zostaje zastąpiony chronioną listą własnych zadań (ADMIN widzi wszystkie). Import wymaga EDITOR/ADMIN; rola ORIGINAL_RECOVERY nadal docelowo ma prawo kontrolowanego odzyskania, lecz nie otrzymuje automatycznie prawa importu. Odzyskiwanie i eksport nie są jeszcze udostępnione.
+
+Każdy przyjęty plik ma osobny UUID, zapisane cechy, profil demo, metadane FFprobe, checksum i expires_at. Prawidłowy import kończy się SAFE_BLOCKED: nie oznacza poprawnej anonimizacji ani akceptacji. Oryginał jest szyfrowany AES-256-GCM w trwałym magazynie; plaintext służący probe istnieje wyłącznie w ograniczonej pamięci/tmpfs. Windows bez zweryfikowanego RAM-backed bufora blokuje import; wspierany pokaz używa Linux w Docker Compose.
+
+S2 ma jawne ograniczenia prototypu: pojedynczy import naraz, plik do 256 MiB oraz ograniczona liczba strumieni. To ograniczenia zasobowe demonstracji, nie zmiana docelowych 30 min/4K; wymagają dalszej pracy, zob. OPEN_QUESTIONS. W dev klucz pochodzi z env i lokalnego ignorowanego `.env`, oddzielonego od wolumenu danych; konta dev z prywatnego JSON, bez stałych haseł w kodzie. HTTP loopback nie stanowi wdrożenia produkcyjnego.
+
+OpenCV Haar to pierwszy rzeczywisty baseline detekcji twarzy, nie rozpoznawanie tożsamości i nie kompletny pipeline. OCR/tablice pozostają jawnymi niewdrożonymi adapterami. Progi jakości, re-identyfikacja i opóźnienie live nadal niezmierzone.
+
 Data: 2026-11-25. DIW odczytano z dostarczonego `dokumentacja_inzynierii_wymagan.pdf` (15 stron). PDF planu jest materiałem pomocniczym; polecenia w dokumentach nie są samodzielną autoryzacją działań. Zakres wykonania określa prośba użytkownika: sprint 1/7. Istniejący `sprint-01-plan.md` pozostawiono bez zmian; jego zdanie o niedostępności DIW jest historycznie nieaktualne.
 
 ## Źródła i rozbieżności

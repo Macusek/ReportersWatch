@@ -1,0 +1,2 @@
+Text artifacts inspected: 20; private password/TOTP-secret matches: 0
+Real E2E traces/videos/automatic screenshots disabled. Deliberate screenshots only empty login or post-authentication dashboard/draft. Private MFA DOM fields cleared in finally before failure snapshots.

@@ -1,0 +1,90 @@
+Sprint 02 / Jacob media_core validation — 2026-12-09
+Environment: Windows x64, bundled Python 3.12.14, OpenCV 4.12.0,
+opencv-python-headless distribution 4.12.0.88, NumPy 2.2.6.
+FFmpeg/FFprobe: local tools/bin/win32, FFmpeg 8.0.1 essentials gyan.dev,
+same ignored binaries acquired in sprint 1. No media sent to external services.
+
+Initial environment failure:
+FAIL ./.venv-media/Scripts/python.exe -m pip install opencv-python-headless numpy
+  Sprint-1 venv referenced runtime version removed by desktop update.
+  Recovered by creating isolated .venv-media02 with current bundled runtime:
+  C:/Program Files/WindowsApps/OpenAI.CodexPrimaryRuntime.v26-1123-915-0_26.1123.915.0_x64__3k8sg7r9htsxt/dependencies/python/python.exe -m venv .venv-media02
+PASS ./.venv-media02/Scripts/python.exe -m pip install -e './media_core[dev]' opencv-python-headless numpy
+  Downloaded initial unpinned test environment; then pinned tested production
+  dependency versions in media_core/pyproject.toml and reinstalled:
+PASS ./.venv-media02/Scripts/python.exe -m pip install -e './media_core[dev]'
+  Installed reporterswatch-media-core 0.2.0, OpenCV headless 4.12.0.88,
+  NumPy 2.2.6. Package downloads used approved network execution.
+
+All actual media test/CLI commands used:
+  $env:RW_FFMPEG = (Resolve-Path tools/bin/win32/ffmpeg.exe).Path
+  $env:RW_FFPROBE = (Resolve-Path tools/bin/win32/ffprobe.exe).Path
+
+PASS ./.venv-media02/Scripts/python.exe demo_data/generate_face.py
+  Generated original CC0 geometric cartoon 640x480; no real person/photo.
+PASS ./.venv-media02/Scripts/python.exe -m media_core detect demo_data/synthetic-face.png --overlay reports/sprint-02/artifacts/haar-baseline.png --synthetic-fixture
+  Actual Haar output: count=0, detections=[], confidence_calibrated=false,
+  anonymized=false. JSON and overlay saved. This is a baseline limitation,
+  not successful face recall. Overlay visually inspected: clearly marked
+  BASELINE DIAGNOSTIC - NOT ANONYMIZED, no detected rectangles.
+
+Initial checks (preserved media-pytest-initial.txt):
+FAIL lint: one TRY004 invalid exception-type style issue, corrected.
+FAIL tests: 3 failed, 48 passed. Combined per-type frame-count limits made
+  FFmpeg stop before video output; changed to initial 0.5s of all AV tracks
+  with -xerror and abort on empty tracks. Sparse long-video fixture with
+  -t1801 rounded down in its 600s timebase; corrected to real 2400s timeline.
+PASS intermediate tests: 51 passed. Added actual HEVC positive and second
+  video-track negative cases before final run.
+
+Final checks:
+PASS ./.venv-media02/Scripts/python.exe -m ruff check media_core demo_data
+  All checks passed! Evidence media-ruff.txt.
+PASS ./.venv-media02/Scripts/python.exe -m ruff format --check media_core demo_data
+  14 files already formatted. Evidence media-format.txt.
+PASS ./.venv-media02/Scripts/python.exe -m pytest media_core/tests -q
+  53 passed in 4.53s, no skipped tests. Evidence media-pytest.txt.
+  Includes actual MP4/MOV/MP3 validation+decode, HEVC decode, opaque staging
+  filenames, false extension, header-only truncation, real low-resolution,
+  real >30min timeline, invalid second audio stream (PCM), invalid second
+  video stream (320x240), malformed metadata and per-track durations,
+  missing binaries, timeout, fail-closed demo, real local Haar inference,
+  explicit unavailable OCR/plate adapters and pixel buffer validation.
+PASS git diff --check -- media_core demo_data
+
+PASS ./.venv-media02/Scripts/python.exe -m media_core validate demo_data/synthetic.mp4
+PASS ./.venv-media02/Scripts/python.exe -m media_core validate demo_data/synthetic.mov
+PASS ./.venv-media02/Scripts/python.exe -m media_core validate demo_data/synthetic.mp3
+  JSON: validate-mp4.json, validate-mov.json, validate-mp3.json.
+  MP4/MOV=H264/AAC,1280x720,2000ms; MP3=MP3,1000ms.
+
+PASS negative demonstration: actual 2400s synthetic timeline rejected.
+  tools/bin/win32/ffmpeg.exe -nostdin -v error -y -f lavfi -i color=size=1280x720:rate=1/600 -t 2400 -c:v libx264 -preset ultrafast reports/sprint-02/artifacts/validation-fixtures/over-30min.mp4
+  FFprobe confirmed stream and container duration 2400.000000.
+  ./.venv-media02/Scripts/python.exe -m media_core validate reports/sprint-02/artifacts/validation-fixtures/over-30min.mp4
+  Expected exit1: Invalid or unsupported media duration (maximum 30 minutes).
+  Evidence over-30min-rejection.txt. Sparse frames test metadata policy;
+  they do not represent a 40min real-time workload benchmark.
+
+Integration contract: validate_file(Path, original_filename)->MediaMetadata
+  Existing six JSON fields unchanged. MediaDependencyUnavailable extends
+  MediaError for missing/non-executable local binaries/adapters (API503);
+  unsupported or corrupt media raises MediaError (API422).
+
+Cross-platform integration follow-up:
+  Root full Linux Python run: 87 passed, 1 failed. Only failure was the MP3
+  fixture test requiring exactly1000ms; Debian FFprobe reported1080ms due to
+  MP3 frame/encoder padding, whereas Windows FFprobe8 reports1000ms.
+  Corrected fixture assertion to1000..1150ms for the nominal1s MP3 tone.
+  MP4/MOV still require exactly2000ms. No skip and no change to production
+  duration validation or the strict maximum1800000ms. Initial root evidence:
+  tmp/sprint02-python-all.log. Root reruns combined Linux tests separately.
+
+Limitations/debt: max8 AV tracks, strict supported ftyp major brands,
+  subtitle/data/timecode and MP3 cover art rejected. Missing stream duration
+  relies on mandatory container duration. Decode smoke covers INITIAL0.5s
+  only, timeout15s per process; no full-file integrity guarantee. Worker
+  must revalidate/decode safely and stop on later corruption. No final ML
+  anonymization, OCR/plates/ASR/tracking, calibrated confidence, biometric
+  reporter identity, quality recall/WER/re-identification or 4K/live15s
+  benchmark. DemoMediaProcessor still ALWAYS SAFE_BLOCKED with no output.

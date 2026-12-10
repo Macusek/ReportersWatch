@@ -1,0 +1,106 @@
+Tracked changes against HEAD7ef07ae:
+M	.env.example
+M	.github/workflows/ci.yml
+M	README.md
+M	backend/Dockerfile
+M	backend/README.md
+M	backend/pyproject.toml
+M	backend/src/reporterswatch_api/config.py
+M	backend/src/reporterswatch_api/dev_accounts.py
+M	backend/src/reporterswatch_api/main.py
+M	backend/src/reporterswatch_api/models.py
+M	backend/src/reporterswatch_api/schemas.py
+M	backend/tests/test_api.py
+M	backend/tests/test_migrations.py
+M	compose.yaml
+M	contracts/openapi.json
+M	demo_data/README.md
+M	docs/DEPENDENCIES.md
+M	docs/OPEN_QUESTIONS.md
+M	docs/PROJECT_DECISIONS.md
+M	docs/architecture.md
+M	docs/requirements.md
+M	frontend/e2e/integration.spec.ts
+M	frontend/e2e/smoke.spec.ts
+M	frontend/eslint.config.js
+M	frontend/index.html
+M	frontend/nginx.conf
+M	frontend/package-lock.json
+M	frontend/package.json
+M	frontend/playwright.config.ts
+M	frontend/scripts/generate-api.mjs
+M	frontend/src/App.test.tsx
+M	frontend/src/App.tsx
+M	frontend/src/api.ts
+M	frontend/src/generated/api.ts
+M	frontend/src/main.tsx
+M	frontend/src/styles.css
+M	frontend/src/test-setup.ts
+M	frontend/tsconfig.json
+M	frontend/vite.config.ts
+M	media_core/Dockerfile
+M	media_core/README.md
+M	media_core/pyproject.toml
+M	media_core/src/media_core/__main__.py
+M	media_core/src/media_core/probe.py
+M	scripts/configure_dev.py
+New nonignored files:
+backend/entrypoint.sh
+backend/migrations/versions/2a0200000001_auth_and_encrypted_import.py
+backend/src/reporterswatch_api/auth.py
+backend/src/reporterswatch_api/http_safety.py
+backend/src/reporterswatch_api/importer.py
+backend/src/reporterswatch_api/security.py
+backend/tests/test_auth_import.py
+demo_data/generate_face.py
+demo_data/synthetic-face.png
+docs/sprint-02-plan.md
+frontend/.prettierignore
+frontend/src/Dashboard.tsx
+frontend/src/ImportForm.tsx
+frontend/src/features.ts
+media_core/THIRD_PARTY.md
+media_core/src/media_core/detectors.py
+media_core/tests/test_detectors.py
+media_core/tests/test_validation.py
+reports/sprint-02/artifacts/api-process.txt
+reports/sprint-02/artifacts/api-readiness.json
+reports/sprint-02/artifacts/backend-validation.txt
+reports/sprint-02/artifacts/changed-files.txt
+reports/sprint-02/artifacts/compose-build.log
+reports/sprint-02/artifacts/compose-status.txt
+reports/sprint-02/artifacts/dashboard-compose.png
+reports/sprint-02/artifacts/dashboard-mobile-mocked.png
+reports/sprint-02/artifacts/dashboard-mocked.png
+reports/sprint-02/artifacts/frontend-audit.txt
+reports/sprint-02/artifacts/frontend-checks-final.txt
+reports/sprint-02/artifacts/frontend-e2e-final.txt
+reports/sprint-02/artifacts/frontend-privacy.txt
+reports/sprint-02/artifacts/frontend-scope.md
+reports/sprint-02/artifacts/frontend-validation.txt
+reports/sprint-02/artifacts/gitleaks-current.json
+reports/sprint-02/artifacts/haar-baseline.json
+reports/sprint-02/artifacts/haar-baseline.png
+reports/sprint-02/artifacts/login.png
+reports/sprint-02/artifacts/media-format.txt
+reports/sprint-02/artifacts/media-pytest-initial.txt
+reports/sprint-02/artifacts/media-pytest.txt
+reports/sprint-02/artifacts/media-ruff.txt
+reports/sprint-02/artifacts/media-validation.txt
+reports/sprint-02/artifacts/nginx-build-options.txt
+reports/sprint-02/artifacts/over-30min-rejection.txt
+reports/sprint-02/artifacts/python-final-linux.log
+reports/sprint-02/artifacts/python-format-final.txt
+reports/sprint-02/artifacts/python-initial-linux.log
+reports/sprint-02/artifacts/python-lint-final.txt
+reports/sprint-02/artifacts/security-check.txt
+reports/sprint-02/artifacts/server-over-30min.json
+reports/sprint-02/artifacts/storage-check.json
+reports/sprint-02/artifacts/validate-mov.json
+reports/sprint-02/artifacts/validate-mp3.json
+reports/sprint-02/artifacts/validate-mp4.json
+reports/sprint-02/artifacts/validation-fixtures/over-30min.mp4
+reports/sprint-02/demo-script.md
+reports/sprint-02/report.md
+reports/sprint-02/verification.md
+scripts/tests/test_configure_dev.py
