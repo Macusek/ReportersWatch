@@ -13,21 +13,23 @@ class HttpSafetyMiddleware:
         if scope["type"] != "http":
             return await self.app(scope, receive, send)
         headers = dict(scope.get("headers", []))
-        if scope["method"] == "POST" and b"origin" in headers:
+        if scope["method"] in ("POST", "PUT") and b"origin" in headers:
             origin = urlsplit(headers[b"origin"].decode("latin1"))
             if origin.netloc.encode("latin1") != headers.get(b"host", b""):
                 return await JSONResponse({"detail": "Niedozwolone źródło żądania."}, 403)(
                     scope, receive, send
                 )
-        if scope["path"] == "/auth/login":
+        small_mutation = scope["method"] in ("POST", "PUT") and scope["path"] != "/jobs"
+        if scope["path"] == "/auth/login" or small_mutation:
+            limit = 16384 if scope["path"] == "/auth/login" else 131072
             body = bytearray()
             while True:
                 message = await receive()
                 if message["type"] == "http.disconnect":
                     return
                 body.extend(message.get("body", b""))
-                if len(body) > 16384:
-                    return await JSONResponse({"detail": "Żądanie logowania jest zbyt duże."}, 413)(
+                if len(body) > limit:
+                    return await JSONResponse({"detail": "Żądanie jest zbyt duże."}, 413)(
                         scope, receive, send
                     )
                 if not message.get("more_body", False):

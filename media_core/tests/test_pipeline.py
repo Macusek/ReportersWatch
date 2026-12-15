@@ -201,20 +201,20 @@ def test_unknown_face_only_source_on_disk_is_not_allowed_by_diagnostic_switch(
     assert not list(tmp_path.iterdir())
 
 
-def test_incompatible_frame_rates_are_blocked(monkeypatch):
-    from media_core.pipeline import _video_rate
-    from media_core.probe import MediaError
+def test_non_increasing_frame_pts_are_blocked():
+    from fractions import Fraction
 
-    monkeypatch.setattr(
-        "media_core.pipeline.run_binary",
-        lambda *a, **k: json.dumps(
-            {
-                "streams": [{"avg_frame_rate": "24/1", "r_frame_rate": "30/1"}],
-            }
-        ),
-    )
-    with pytest.raises(MediaError, match="Variable frame-rate"):
-        _video_rate(CANONICAL)
+    import av
+
+    from media_core.probe import MediaError
+    from media_core.video import frame_intervals
+
+    first, duplicate = av.VideoFrame(16, 16), av.VideoFrame(16, 16)
+    for frame in (first, duplicate):
+        frame.pts = 3
+        frame.time_base = Fraction(1, 25)
+    with pytest.raises(MediaError, match="Non-increasing"):
+        list(frame_intervals(iter([first, duplicate]), Fraction(0), None))
 
 
 def test_missing_adapter_has_no_result_path(binary, tmp_path, monkeypatch):

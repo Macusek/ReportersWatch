@@ -1,0 +1,25 @@
+name: reporterswatch-uat-test
+services:
+  db:
+    environment:
+      POSTGRES_DB: reporterswatch_uat_test
+    healthcheck:
+      test: [CMD-SHELL, pg_isready -U reporterswatch -d reporterswatch_uat_test]
+  api:
+    environment:
+      RW_ENV: test
+      RW_ENABLE_TEST_ACCOUNT: 'true'
+      RW_UAT_SYNTHETIC_CLIPS: 'true'
+      RW_ENABLE_DEV_ACCOUNTS: 'false'
+      RW_DATABASE_URL: postgresql+psycopg://reporterswatch:${RW_DEV_DB_PASSWORD:?Configure isolated test secrets}@db:5432/reporterswatch_uat_test
+    volumes: !override
+      - encrypted_media:/var/lib/reporterswatch
+    ports: !override
+      - '127.0.0.1:${RW_UAT_API_PORT:-18001}:8000'
+  worker:
+    environment:
+      RW_ENV: test
+      RW_DATABASE_URL: postgresql+psycopg://reporterswatch:${RW_DEV_DB_PASSWORD:?Configure isolated test secrets}@db:5432/reporterswatch_uat_test
+  web:
+    ports: !override
+      - '127.0.0.1:${RW_UAT_WEB_PORT:-18081}:80'

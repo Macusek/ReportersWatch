@@ -310,9 +310,11 @@ def test_actual_redis_uuid_only_and_callback_restriction(api):
     app.state.settings.redis_url = __import__("pydantic").SecretStr(os.environ["RW_TEST_REDIS_URL"])
     job_id = str(uuid4())
     queue = offline_queue(app.state.settings)
-    enqueue_job(app.state.settings, job_id)
+    execution_id = enqueue_job(app.state.settings, job_id)
     try:
-        record = RestrictedJob.fetch(job_id, connection=queue.connection, serializer=JSONSerializer)
+        record = RestrictedJob.fetch(
+            execution_id, connection=queue.connection, serializer=JSONSerializer
+        )
         assert record.args == [job_id] or record.args == (job_id,)
         assert record.kwargs == {} and record.result_ttl == 0 and record.failure_ttl == 0
         assert record.serializer is JSONSerializer
@@ -325,15 +327,15 @@ def test_actual_redis_uuid_only_and_callback_restriction(api):
             },
         )
         restored = RestrictedJob.fetch(
-            job_id, connection=queue.connection, serializer=JSONSerializer
+            execution_id, connection=queue.connection, serializer=JSONSerializer
         )
         assert restored._success_callback_name is None
         assert restored._failure_callback_name == "reporterswatch_api.worker.rq_failure"
         assert restored._stopped_callback_name == "reporterswatch_api.worker.rq_stopped"
         assert restored.webhooks == []
     finally:
-        queue.remove(job_id)
-        Job.fetch(job_id, connection=queue.connection, serializer=JSONSerializer).delete()
+        queue.remove(execution_id)
+        Job.fetch(execution_id, connection=queue.connection, serializer=JSONSerializer).delete()
 
 
 def test_failure_callback_marks_failed_and_cleans_partial_work(api, monkeypatch):

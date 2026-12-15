@@ -1,5 +1,6 @@
 """Create ignored local dev credentials without displaying or rotating secrets."""
 
+import argparse
 import base64
 import json
 import os
@@ -22,6 +23,7 @@ def write_private(path: Path, content: str, *, replace: bool = False) -> None:
 
 
 def configure(root: Path) -> None:
+    root.mkdir(mode=0o700, parents=True, exist_ok=True)
     destination = root / ".env"
     original = destination.read_text("utf-8") if destination.exists() else ""
     values = dict(
@@ -46,6 +48,10 @@ def configure(root: Path) -> None:
                 "Existing encryption key is invalid; refusing automatic rotation"
             )
     else:
+        if "RW_ENCRYPTION_KEY" in values:
+            raise ValueError(
+                "Empty existing encryption key: refusing automatic rotation"
+            )
         additions.append(
             "RW_ENCRYPTION_KEY="
             + base64.urlsafe_b64encode(secrets.token_bytes(32)).decode()
@@ -108,7 +114,11 @@ def configure(root: Path) -> None:
 
 
 def main() -> None:
-    configure(Path(__file__).resolve().parents[1])
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--directory", type=Path, default=Path(__file__).resolve().parents[1]
+    )
+    configure(parser.parse_args().directory)
 
 
 if __name__ == "__main__":

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import * as api from "./api";
+import ActiveStage from "./ActiveStage";
 import { featureNames } from "./features";
 export default function ImportForm({
   session,
@@ -19,22 +20,47 @@ export default function ImportForm({
   ]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [file, setFile] = useState<File | null>(null);
+  const [dragging, setDragging] = useState(false);
+  const [available, setAvailable] = useState<api.AdapterReadiness | null>(null);
+  const [readinessAttempt, setReadinessAttempt] = useState(0);
   const alert = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (error) alert.current?.focus();
   }, [error]);
+  useEffect(() => {
+    if (session.user.role === "ORIGINAL_RECOVERY") return;
+    const controller = new AbortController();
+    void api
+      .getAdapters(controller.signal)
+      .then(setAvailable)
+      .catch(() => {
+        if (!controller.signal.aborted) setAvailable(null);
+      });
+    return () => controller.abort();
+  }, [session.user.role, readinessAttempt]);
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = event.currentTarget;
     const data = new FormData(form);
-    const file =
-      form.querySelector<HTMLInputElement>("[name=file]")?.files?.[0];
     if (!(file instanceof File) || !file.size) {
       setError("Wybierz jeden niepusty plik.");
       return;
     }
     if (!features.length) {
       setError("Wybierz co najmniej jedną cechę do anonimizacji.");
+      return;
+    }
+    if (available?.worker_ready === false) {
+      setError(
+        "Worker jeszcze nie jest gotowy. Odśwież dostępność i spróbuj ponownie.",
+      );
+      return;
+    }
+    if (available && features.some((feature) => available[feature] === false)) {
+      setError(
+        "Co najmniej jedna wybrana funkcja jest niedostępna. Sprawdź dostępność przed importem.",
+      );
       return;
     }
     setBusy(true);
@@ -47,6 +73,7 @@ export default function ImportForm({
         session.csrf_token,
       );
       form.reset();
+      setFile(null);
       onCreated(job);
     } catch (failure) {
       if (failure instanceof api.ApiError && failure.status === 401)
@@ -67,15 +94,18 @@ export default function ImportForm({
         <div>
           <strong>Rola ORIGINAL_RECOVERY</strong>
           <p>
-            Import wymaga roli EDITOR lub ADMIN. Odzyskiwanie oryginału nie jest
-            jeszcze dostępne w tym sprincie.
+            Import wymaga roli EDITOR lub ADMIN. Możesz przeglądać metadane i
+            odzyskać oryginał po ponownym MFA i uzasadnieniu.
           </p>
         </div>
       </section>
     );
   return (
-    <section className="import-panel" aria-labelledby="import-heading">
-      <h2 id="import-heading">Importuj materiał</h2>
+    <section
+      className="import-panel workspace-surface workspace-inset"
+      aria-labelledby="import-heading"
+    >
+      <h2 id="import-heading">Plik i zakres anonimizacji</h2>
       <p>
         MP4 / MOV (H.264 lub H.265, AAC) lub MP3 · maks. 30 min · wideo 720p–4K.
         Serwer sprawdza rzeczywistą zawartość pliku. Limit prototypu: 256 MiB na
@@ -83,16 +113,67 @@ export default function ImportForm({
       </p>
       <form onSubmit={submit} aria-busy={busy}>
         <fieldset disabled={busy}>
-          <label>
-            Plik do importu
-            <input type="file" name="file" accept=".mp4,.mov,.mp3" required />
+          <label
+            className={`upload-target${dragging ? " dragging" : ""}`}
+            onDragOver={(event) => {
+              event.preventDefault();
+              if (!busy) setDragging(true);
+            }}
+            onDragLeave={(event) => {
+              if (
+                !event.currentTarget.contains(
+                  event.relatedTarget as Node | null,
+                )
+              )
+                setDragging(false);
+            }}
+            onDrop={(event) => {
+              event.preventDefault();
+              setDragging(false);
+              if (busy) return;
+              if (event.dataTransfer.files.length !== 1) {
+                setError("Przeciągnij jeden plik.");
+                return;
+              }
+              setError("");
+              setFile(event.dataTransfer.files[0]);
+            }}
+          >
+            <strong>Plik do importu</strong>
+            <span>Przeciągnij tutaj plik lub użyj przycisku wyboru.</span>
+            <span className="upload-choose">Wybierz plik z dysku</span>
+            <input
+              type="file"
+              name="file"
+              aria-label="Plik do importu"
+              accept=".mp4,.mov,.mp3"
+              onChange={(event) => {
+                if (event.currentTarget.files?.[0]) {
+                  setFile(event.currentTarget.files[0]);
+                  setError("");
+                }
+              }}
+            />
           </label>
+          {file && (
+            <div className="selected-file" role="status">
+              <strong>{file.name}</strong>
+              <span>
+                {new Intl.NumberFormat("pl-PL", {
+                  maximumFractionDigits: 2,
+                }).format(file.size / 1048576)}{" "}
+                MiB
+              </span>
+            </div>
+          )}
           <fieldset className="features">
             <legend>Cechy do anonimizacji — co najmniej jedna</legend>
             {(Object.keys(featureNames) as api.Feature[]).map((feature) => (
               <label key={feature}>
                 <input
                   type="checkbox"
+                  aria-label={featureNames[feature]}
+                  aria-describedby={`availability-${feature}`}
                   checked={features.includes(feature)}
                   onChange={(event) =>
                     setFeatures((current) =>
@@ -103,9 +184,26 @@ export default function ImportForm({
                   }
                 />
                 {featureNames[feature]}
+                <small
+                  className="feature-availability"
+                  id={`availability-${feature}`}
+                >
+                  {available?.[feature] === undefined
+                    ? "Brak potwierdzenia"
+                    : available[feature]
+                      ? "Dostępna"
+                      : "Niedostępna"}
+                </small>
               </label>
             ))}
           </fieldset>
+          <button
+            type="button"
+            className="secondary"
+            onClick={() => setReadinessAttempt((attempt) => attempt + 1)}
+          >
+            Odśwież dostępność funkcji
+          </button>
           <label>
             Profil reportera
             <select name="profile" defaultValue="">
@@ -123,14 +221,11 @@ export default function ImportForm({
             reportera.
           </p>
           <button disabled={busy}>
-            {busy ? "Przesyłanie i walidacja…" : "Importuj bezpiecznie"}
+            {busy ? "Przesyłanie i walidacja…" : "Rozpocznij anonimizację"}
           </button>
         </fieldset>
         {busy && (
-          <p role="status">
-            Trwa przesyłanie, walidacja i szyfrowanie oryginału. Nie zamykaj
-            strony.
-          </p>
+          <ActiveStage label="Import w toku · oczekiwanie na odpowiedź serwera" />
         )}
         {error && (
           <div className="form-error" role="alert" tabIndex={-1} ref={alert}>

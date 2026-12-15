@@ -30,6 +30,7 @@ def run_migration(url, monkeypatch):
         "audit_events",
         "auth_sessions",
         "login_throttle",
+        "retention_policy",
     }
     return config, engine
 

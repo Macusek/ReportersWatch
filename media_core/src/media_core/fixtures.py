@@ -3,6 +3,7 @@
 import hashlib
 import json
 from pathlib import Path
+from typing import Literal
 
 from pydantic import Field
 
@@ -18,6 +19,9 @@ class FixtureManifest(Contract):
     height: int = Field(gt=0)
     face_bbox: BoundingBox
     face_dx_per_frame: int = 0
+    reporter_face_bbox: BoundingBox | None = None
+    reporter_face_dx_per_frame: int = 0
+    reporter_profile_id: str | None = None
     text_bbox: BoundingBox
     text: str = Field(repr=False)
     speech: tuple[SpeechObservation, ...]
@@ -25,13 +29,17 @@ class FixtureManifest(Contract):
 
 
 def matching_fixture(source: Path, directory: Path) -> FixtureManifest | None:
-    manifest_path = directory / "offline-demo.json"
-    if not manifest_path.is_file():
-        return None
-    manifest = FixtureManifest.model_validate(json.loads(manifest_path.read_text(encoding="utf-8")))
     with source.open("rb") as stream:
         digest = hashlib.file_digest(stream, "sha256").hexdigest()
-    return manifest if digest == manifest.sha256 else None
+    for name in ("offline-demo.json", "beta-demo.json", "beta-demo-mov.json", "beta-demo-mp3.json"):
+        manifest_path = directory / name
+        if manifest_path.is_file():
+            manifest = FixtureManifest.model_validate(
+                json.loads(manifest_path.read_text(encoding="utf-8"))
+            )
+            if digest == manifest.sha256:
+                return manifest
+    return None
 
 
 class FixtureFaceDetector:
@@ -46,7 +54,7 @@ class FixtureFaceDetector:
                 "x": self.manifest.face_bbox.x + frame.index * self.manifest.face_dx_per_frame,
             }
         )
-        return (
+        detections = (
             Detection(
                 kind="FACE",
                 confidence=0.0,
@@ -55,6 +63,45 @@ class FixtureFaceDetector:
                 end_ms=frame.timestamp_ms + 1,
             ),
         )
+        if self.manifest.reporter_face_bbox:
+            reporter_bbox = self.manifest.reporter_face_bbox.model_copy(
+                update={
+                    "x": self.manifest.reporter_face_bbox.x
+                    + frame.index * self.manifest.reporter_face_dx_per_frame,
+                }
+            )
+            detections += (
+                Detection(
+                    kind="FACE",
+                    confidence=0.0,
+                    bbox=reporter_bbox,
+                    start_ms=frame.timestamp_ms,
+                    end_ms=frame.timestamp_ms + 1,
+                ),
+            )
+        return detections
+
+
+class FixtureReporterMatcher:
+    """Manual geometric fixture override, never automatic identity recognition."""
+
+    def __init__(self, manifest: FixtureManifest, profile_id: str | None) -> None:
+        self.manifest, self.profile_id = manifest, profile_id
+
+    def match(
+        self, frame: Frame, detection: Detection
+    ) -> Literal["REPORTER", "OTHER", "UNCERTAIN"]:
+        expected = self.manifest.reporter_face_bbox
+        if (
+            not expected
+            or self.profile_id is None
+            or self.profile_id != self.manifest.reporter_profile_id
+        ):
+            return "UNCERTAIN"
+        expected = expected.model_copy(
+            update={"x": expected.x + frame.index * self.manifest.reporter_face_dx_per_frame}
+        )
+        return "REPORTER" if detection.kind == "FACE" and detection.bbox == expected else "OTHER"
 
 
 class FixtureOCRAdapter:

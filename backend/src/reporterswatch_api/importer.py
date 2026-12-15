@@ -4,13 +4,15 @@ import os
 import sys
 import tempfile
 import threading
+import unicodedata
 import uuid
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from fastapi import HTTPException, Request
-from media_core.probe import MediaDependencyUnavailable, MediaError, validate_file
+from media_core.diagnostics import MediaDependencyUnavailable, MediaError, MediaErrorCode
+from media_core.probe import validate_file
 from sqlalchemy.orm import Session
 from starlette.concurrency import run_in_threadpool
 from starlette.datastructures import UploadFile
@@ -18,12 +20,22 @@ from starlette.formparsers import MultiPartException, MultiPartParser
 
 from .auth import audit
 from .config import Settings
+from .diagnostics import MediaRequestError
 from .lifecycle import status_entry, transition
 from .models import JobStatus, MediaJob, User
 from .queueing import enqueue_job
 from .security import encrypt_original, key_bytes
+from .worker_status import readiness
 
 IMPORT_LOCK = threading.Lock()
+
+
+def material_display_name(filename: str) -> str | None:
+    basename = filename.replace("\\", "/").rsplit("/", 1)[-1]
+    normalized = unicodedata.normalize("NFC", basename)
+    safe = "".join(char for char in normalized if not unicodedata.category(char).startswith("C"))
+    safe = safe.strip()[:160]
+    return safe if safe and safe not in {".", ".."} else None
 
 
 def verified_tmpfs(directory: Path) -> bool:
@@ -70,7 +82,11 @@ async def import_job(
             async for chunk in request.stream():
                 total += len(chunk)
                 if total > settings.max_upload_bytes + 65536:
-                    raise HTTPException(413, "Przekroczono limit rozmiaru importu.")
+                    raise MediaRequestError(
+                        413,
+                        MediaErrorCode.RESOURCE_BUDGET_EXCEEDED,
+                        "Przekroczono limit importu. Wybierz mniejszy plik.",
+                    )
                 yield chunk
 
         parser = MultiPartParser(
@@ -88,7 +104,11 @@ async def import_job(
         if not isinstance(file, UploadFile) or len(form.getlist("file")) != 1:
             raise HTTPException(422, "Wymagany jeden plik.")
         if file.size is None or file.size > settings.max_upload_bytes:
-            raise HTTPException(413, "Przekroczono limit rozmiaru pliku.")
+            raise MediaRequestError(
+                413,
+                MediaErrorCode.RESOURCE_BUDGET_EXCEEDED,
+                "Przekroczono limit importu. Wybierz mniejszy plik.",
+            )
         features = form.getlist("features")
         if not features or any(v not in ("FACE", "TEXT", "VOICE") for v in features):
             raise HTTPException(422, "Wybierz co najmniej jedną poprawną cechę.")
@@ -104,13 +124,26 @@ async def import_job(
         try:
             validating_at = datetime.now(UTC)
             metadata = await run_in_threadpool(validate_file, raw, file.filename or "")
-        except MediaDependencyUnavailable:
-            raise HTTPException(503, "Lokalny adapter mediów jest niedostępny.") from None
-        except MediaError:
-            raise HTTPException(
-                422,
-                "Nieobsługiwany lub uszkodzony materiał. Sprawdź format, kodeki i zakres danych.",
-            ) from None
+        except MediaError as error:
+            status = 503 if isinstance(error, MediaDependencyUnavailable) else 422
+            raise MediaRequestError(status, error.code) from None
+        if settings.require_worker_readiness:
+            incompatible = {"FACE", "TEXT"} & set(features) if not metadata.video_codec else set()
+            if incompatible or ("VOICE" in features and not metadata.audio_codec):
+                raise HTTPException(
+                    422, "Wybrane cechy wymagają odpowiedniej ścieżki obrazu lub dźwięku."
+                )
+            state = await run_in_threadpool(readiness, settings)
+            if not state.worker_ready:
+                raise MediaRequestError(503, MediaErrorCode.WORKER_UNAVAILABLE)
+            unavailable = {
+                "FACE": MediaErrorCode.REQUIRED_LOCAL_MEDIA_ADAPTER_UNAVAILABLE,
+                "TEXT": MediaErrorCode.OCR_ADAPTER_UNAVAILABLE,
+                "VOICE": MediaErrorCode.ASR_ADAPTER_UNAVAILABLE,
+            }
+            for feature in features:
+                if not getattr(state, feature):
+                    raise MediaRequestError(503, unavailable[feature])
         job_id = uuid.uuid4()
         original_dir = settings.storage_dir / "originals"
         original_dir.mkdir(parents=True, exist_ok=True, mode=0o700)
@@ -119,6 +152,9 @@ async def import_job(
         raw.unlink()
         raw = None
         now = datetime.now(UTC)
+        from .retention import retention_seconds
+
+        lifetime = retention_seconds(db, settings.retention_seconds)
         job = MediaJob(
             id=job_id,
             owner_id=user.id,
@@ -133,9 +169,11 @@ async def import_job(
             media_metadata=metadata.model_dump(),
             encrypted_object_key=f"originals/{encrypted.name}",
             size_bytes=file.size,
+            source_extension=Path(file.filename or "").suffix.lower(),
+            display_name=material_display_name(file.filename or ""),
             checksum=checksum,
             created_at=new_at,
-            expires_at=new_at + timedelta(seconds=settings.retention_seconds),
+            expires_at=new_at + timedelta(seconds=lifetime),
         )
         db.add(job)
         audit(db, "IMPORT", "QUEUED", user.id, job_id)

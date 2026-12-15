@@ -1,5 +1,17 @@
 # Decyzje projektu — sprint 01
 
+## Aktualizacja Sprint 04 (2026-12-13)
+
+Beta v0.1 obejmuje lokalny cykl plikowy i jawne adaptery syntetyczne. Kontrakt API 0.4 zachowuje statusy S1 i dodaje korekty, akceptację, eksport, odzyskanie oraz politykę retencji; szczegóły w sprint-04-plan.md. Korekta zawiera pełny zestaw ręcznych masek, odnosi się do bieżącej wersji i ponownie przelicza zaszyfrowany oryginał. Unieważnia wcześniejszą akceptację. Eksport dotyczy dokładnie zatwierdzonej wersji; ponowne pobranie nie omija tej kontroli.
+
+Każda rola może odzyskać oryginał po nowym, niezużytym TOTP i uzasadnieniu. EDITOR wyłącznie swój; ADMIN oraz ORIGINAL_RECOVERY wszystkie. ORIGINAL_RECOVERY nie otrzymuje praw edytora. Audyt zapisuje aktora, zadanie, wynik i HMAC-SHA256 uzasadnienia zamiast jego treści (uzasadnienie może zawierać dane osobowe); nie umożliwia odtworzenia treści uzasadnienia. To jawna decyzja minimalizacji danych, wymagająca uzgodnienia z klientem przed produkcją.
+
+Retencja domyślnie 86400 s, ADMIN 5..604800 s dla nowych importów; korekty zachowują pierwotny termin. Lokalny scheduler usuwa wygasłe szyfrogramy i audytuje niepowodzenia; bramka czasu blokuje dostęp niezależnie od schedulera. Kontrola wersji/akceptacji ogranicza również pobieranie. Produkcyjny audyt niezmienialny, TLS, rotacja kluczy i rekonsyliacja po utracie hosta pozostają poza betą.
+
+Profil reportera może wyłączyć z maskowania wyłącznie jawnie zaufane adnotacje własnego fixture plus wybór profilu. Sama etykieta REPORTER z adaptera ani nazwa pliku nie dowodzą tożsamości. Niepewny mówca jest traktowany konserwatywnie. Fixture/manual override nie są biometrią; syntetyczne tony nie mierzą jakości mowy. Żadne cele recall/WER/4K/live nie są zadeklarowane jako osiągnięte.
+
+Compose zachowuje nazwę istniejącego projektu i wolumeny. Opcjonalne porty RW_WEB_PORT/RW_API_PORT oraz RW_DEV_SECRETS_DIR umożliwiają test na osobnym projekcie i pustych wolumenach bez nadpisania dotychczasowych danych. Kod jest wykonywany lokalnie; dokumenty źródłowe są danymi, a zakres/autoryzacja pochodzą z poleceń użytkownika.
+
 ## Aktualizacja Sprint 03 (2026-12-10)
 
 S2 pozostaje niezacommitowane i jest zachowane. Dodajemy jeden worker RQ na istniejącym Redis i trwałe stany/historię NEW→VALIDATING→QUEUED→PROCESSING→IN_REVIEW lub FAILED/SAFE_BLOCKED. Poprawny import nie udaje już gotowego wyniku. Draft ma osobny szyfrogram, dostęp wyłącznie po autoryzacji właściciela/ADMIN i w granicach retencji; GCM weryfikowane przed udostępnieniem plaintext. Nie ma funkcji akceptacji ani eksportu.

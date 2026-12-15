@@ -1,10 +1,10 @@
-# API — sprint 3
+# API — sprint 4: beta v0.1
 
 Python 3.12+. Instalacja z katalogu repo: `python -m pip install -e "backend[dev]" -e media_core`.
 Start całego demo i generowanie lokalnych sekretów opisuje główny README.
 Docker API korzysta z kontekstu repo oraz `backend/Dockerfile`.
 
-## Kontrakt 0.3
+## Kontrakt 0.4
 
 - `POST /auth/login`: login, hasło i sześciocyfrowy kod TOTP. Dopiero oba składniki tworzą sesję.
 - `GET /auth/me`: użytkownik i token CSRF. `POST /auth/logout`: wymaga sesji i `X-CSRF-Token`.
@@ -12,7 +12,7 @@ Docker API korzysta z kontekstu repo oraz `backend/Dockerfile`.
 - `GET /reporter-profiles`: jawny profil `demo-reporter`, bez biometrii.
 - `GET /jobs` i `GET /jobs/{id}`: własne zadania; ADMIN widzi wszystkie. Niedostępny obiekt daje 404, aby nie ujawniać jego istnienia.
 - `POST /jobs`: multipart jeden `file`, powtarzane `features=FACE|TEXT|VOICE`, opcjonalny `reporter_profile_id=demo-reporter`. Wymagane MFA i CSRF. EDITOR/ADMIN importują, ORIGINAL_RECOVERY otrzymuje 403.
-- Import zapisuje metadane i zaszyfrowany oryginał, następnie zleca rzeczywiste zadanie RQ. Zwraca 201 i `QUEUED`; awaria Redis daje jawny `FAILED` bez draftu. Historia ma rzeczywiste czasy NEW/VALIDATING/QUEUED/PROCESSING/IN_REVIEW albo błędu. Wynik roboczy ma `demo=true`; nie ma eksportu, podglądu oryginału, odzyskiwania ani endpointu zatwierdzania.
+- Import zapisuje metadane i zaszyfrowany oryginał, następnie zleca rzeczywiste zadanie RQ. Zwraca 201 i `QUEUED`; awaria Redis daje jawny `FAILED` bez draftu. Historia ma rzeczywiste czasy NEW/VALIDATING/QUEUED/PROCESSING/IN_REVIEW albo błędu. Wynik roboczy ma `demo=true`; bramki akceptacji/eksportu i odzyskania opisano niżej.
 - `/health`: diagnostyczne 200 z rzeczywistym zapytaniem DB; `/ready`: 503 bez DB.
 - `/contract`, `/openapi.json`, `/docs`: wersjonowany kontrakt. Cookie, nagłówek CSRF i błędy są opisane w OpenAPI.
 
@@ -32,7 +32,7 @@ W kontenerze root wykonuje wyłącznie migrację, bootstrap i ustawienie praw ma
 
 `RW_STORAGE_DIR=/var/lib/reporterswatch` zawiera wyłącznie szyfrogramy nazwane UUID. Format: `RW01` + nonce 12 bajtów + ciphertext + tag GCM 16 bajtów; UUID zadania jest AAD. Klucz nie jest zapisywany w magazynie. Raw jest usuwany przed zatwierdzeniem metadanych. Obsługiwane błędy importu usuwają staging i częściowy szyfrogram; błąd usuwania jest audytowany i daje 503. Nieoczekiwane błędy i walidacja żądania mają ogólne odpowiedzi bez surowych danych, ścieżek, kodów MFA i sekretów. Logowanie dostępu i telemetryka FastAPI są wyłączone. Nginx musi również mieć bezpieczny tmpfs dla bufora żądań — konfiguracja Compose realizuje ten warunek.
 
-Pełna retencja, odtwarzanie po awarii procesu, usuwanie osieroconych szyfrogramów, rotacja kluczy, odzyskiwanie i twarde limity pamięci wymagają dalszych sprintów. Nie wolno używać prototypu do prawdziwych materiałów osobowych przed ukończeniem zabezpieczeń. Detekcja/ML nie odblokowuje publikacji w tym sprincie.
+Minimalna retencja i odzyskiwanie są dostępne w beta opisanej niżej. Pełne odtwarzanie po awarii procesu, usuwanie osieroconych szyfrogramów bez zadania w DB, rotacja kluczy i twarde limity pamięci wymagają dalszych sprintów. Nie wolno używać prototypu do prawdziwych materiałów osobowych przed ukończeniem zabezpieczeń. Detekcja/ML nie odblokowuje publikacji w tym sprincie.
 
 ## Walidacja
 
@@ -56,6 +56,31 @@ Import zapisuje `originals/{uuid}.rwenc`, zachowując możliwość odczytu istni
 
 Worker odszyfrowuje oryginał do osobnego `work-{uuid}` w zweryfikowanym tmpfs. GCM musi zostać zweryfikowane przed uruchomieniem `OfflineMediaProcessor`. Dekodowane klatki/audio i wynik roboczy pozostają w tmpfs. Adaptery fixture działają wyłącznie dla zgodnej treści SHA256 kanonicznego własnego materiału, nigdy na podstawie nazwy. Zwykłe pliki bez wymaganych adapterów otrzymują SAFE_BLOCKED/FAILED. Prawdziwy draft jest szyfrowany do `drafts/{uuid}-v{version}.rwenc`, z tym samym formatem RW01 i osobnym AAD `{uuid}:{version}`. Do DB trafia tylko bezpieczny, typowany raport zdarzeń i adapterów. Timeout/stop/awaria konia zapisują FAILED i sprzątają częściowe pliki; niepowodzenie czyszczenia blokuje podgląd i jest audytowane.
 
-`GET /jobs/{id}/review` zwraca wersję, zdarzenia, adaptery i względny adres podglądu. `GET /jobs/{id}/preview` wymaga sesji i właściciela/ADMIN, statusu IN_REVIEW oraz niewygasłej retencji. Obsługuje pełny wynik i pojedynczy Range (206), błędny Range daje 416; brak wyniku 409, wygaśnięcie 410, cudzy zasób 404. Plik jest w całości uwierzytelniany GCM w tmpfs **przed pierwszym bajtem odpowiedzi**. Preview ma `Content-Disposition: inline`, `private, no-store` i nigdy nie odczytuje oryginału. Retencja i termin sesji są sprawdzane ponownie po odszyfrowaniu, a strumień jest zatrzymywany po osiągnięciu wcześniejszego terminu. Katalog plaintext jest usuwany w finally odpowiedzi, także przy przerwaniu połączenia. Nie da się zapobiec zapisaniu przez uprawnionego użytkownika oglądanego draftu; nie jest to endpoint zaakceptowanego eksportu.
+`GET /jobs/{id}/review` zwraca wersję, zdarzenia, adaptery i względny adres podglądu. `GET /jobs/{id}/preview` wymaga sesji i właściciela/ADMIN, statusu IN_REVIEW/APPROVED/EXPORTED oraz niewygasłej retencji. Obsługuje pełny wynik i pojedynczy Range (206), błędny Range daje 416; brak wyniku 409, wygaśnięcie 410, cudzy zasób 404. Plik jest w całości uwierzytelniany GCM w tmpfs **przed pierwszym bajtem odpowiedzi**. Preview ma `Content-Disposition: inline`, `private, no-store` i nigdy nie odczytuje oryginału. Retencja i termin sesji są sprawdzane ponownie po odszyfrowaniu, a strumień jest zatrzymywany po osiągnięciu wcześniejszego terminu. Katalog plaintext jest usuwany w finally odpowiedzi, także przy przerwaniu połączenia. Nie da się zapobiec zapisaniu przez uprawnionego użytkownika oglądanego draftu; nie jest to endpoint zaakceptowanego eksportu.
 
-Testy queue/worker/preview: `python -m pytest -c backend/pyproject.toml backend/tests/test_offline.py -q --tb=short`. Opcjonalny `RW_TEST_REDIS_URL` powinien wskazywać osobną testową bazę Redis, np. DB15. Test usuwa wyłącznie własny UUID; nie wykonuje FLUSHDB. Bez tej zmiennej integracja Redis jest jawnie SKIP. Test lokalny pipeline zezwala na dysk **tylko** dla własnego fixture ze zgodnym SHA; runtime worker nie ma takiego obejścia. Produkcja, deklaracje jakości/latencji, pełna retencja i odzyskiwanie pozostają poza gotowością systemu.
+Testy queue/worker/preview: `python -m pytest -c backend/pyproject.toml backend/tests/test_offline.py -q --tb=short`. Opcjonalny `RW_TEST_REDIS_URL` powinien wskazywać osobną testową bazę Redis, np. DB15. Test usuwa wyłącznie własny UUID; nie wykonuje FLUSHDB. Bez tej zmiennej integracja Redis jest jawnie SKIP. Test lokalny pipeline zezwala na dysk **tylko** dla własnego fixture ze zgodnym SHA; runtime worker nie ma takiego obejścia. Produkcja i deklaracje jakości/latencji pozostają poza gotowością systemu; funkcje beta opisano niżej.
+
+
+## Beta: korekty → akceptacja → eksport
+
+`POST /jobs/{id}/corrections` wymaga EDITOR właściciela lub ADMIN, sesji i CSRF. JSON `{version,masks}` zapisuje pełny model max100 masek. `event_id` zastępuje zdarzenie bieżącego review, null dodaje nową maskę; wcześniej zapisane zaufane kotwice są zachowane również po zmianie czasu korekty. Backend waliduje tożsamości, duplikaty, czas i granice obrazu. Operacja CAS zwiększa wersję i unieważnia akceptację, stary draft oraz bieżący review. Worker przelicza zaszyfrowany oryginał z `mask_corrections`, `version` i `reporter_profile_id`, zachowując pierwotny termin retencji. RQ dostaje oddzielny losowy UUID wykonania przy każdym enqueue, aby zakończenie starego wykonania nie usunęło nowego rekordu kolejki; argument nadal zawiera wyłącznie UUID MediaJob.
+
+`POST /jobs/{id}/approve` przyjmuje `{version,acknowledged:true}` — dokładnie jawny boolean true, nie 1. Akceptuje wyłącznie aktualny gotowy IN_REVIEW i zapisuje approved_version/current version oraz audyt. `POST /jobs/{id}/export` z `{version}` zwraca binary attachment MP4/MP3 wyłącznie przy nadal zgodnej akceptacji; grant zapisuje EXPORTED. Ponowne pobranie zaakceptowanej EXPORTED jest dozwolone. Konflikt/stara wersja daje409, brak sesji401, rola/CSRF403, expiry410. Dane są w całości uwierzytelniane GCM przed audytem sukcesu i pierwszym bajtem.
+
+Operacje redakcyjne korzystają z DB CAS/row locks oraz blokady per-job jednego procesu API. Eksport trzyma blokadę aż do zakończenia/cancel/cleanup odpowiedzi. Każdy chunk ponownie sprawdza aktualny version, approved_version, status, retencję, sesję, aktywność/MFA i bieżące uprawnienia konta. Korekta nie może podmienić zawartości na niezatwierdzoną wersję w rozpoczętym eksporcie. To prototyp z jednym API i jednym workerem; nie deklarujemy wysokiej dostępności ani gotowości do dowolnego skalowania.
+
+`JobResponse` ma approved_version, export_available i statistics. `/review` dodatkowo zapisane corrections i te same statistics. `face_count/plate_count/text_count/audio_pii_count/voice_count` to liczby zdarzeń raportu, nie unikalnych osób ani recall. `processing_ms` pochodzi z rzeczywistych czasów historii, nie benchmarku gwarantującego przepustowość.
+
+## Kontrolowane odzyskanie wszystkich ról
+
+`POST /jobs/{id}/recover` z `{totp,reason}` wymaga sesji i CSRF. EDITOR odzyskuje własne zadania, ADMIN dowolne, ORIGINAL_RECOVERY dowolne. ORIGINAL_RECOVERY może widzieć bezpieczne metadane listy/szczegółów, ale preview/review/import/corrections/approve/export pozostają dla tej roli zabronione. Odzysk dotyczy oryginału, a nie odwracania masek.
+
+TOTP musi być świeże i nieużyte, wspólne CAS licznika z logowaniem zapobiega replay. Kod użyty do logowania nie zadziała przy recovery — użytkownik czeka na kolejny kod aplikacji TOTP. Pięć nieudanych prób MFA w pięć minut blokuje dalsze próby recovery konta (429). Reason jest stripowane, wymagane10–500 znaków. AuditEvent.details przechowuje wyłącznie HMAC-SHA256 uzasadnienia (z lokalnym kluczem) i długość; nigdy tekst uzasadnienia. Audyt obejmuje MFA, przyznanie odzysku i odmowy. Powstaje tylko kontrolowany tempfile w zweryfikowanym tmpfs, z pełną weryfikacją GCM i deadline/cleanup jak preview. Oryginał jest udostępniany dopiero jako autoryzowany binary attachment. Nazwa pliku jest technicznym UUID z zachowanym rozszerzeniem kontenera; oryginalna nazwa użytkownika nie jest logowana ani publikowana.
+
+JSON logowania jest ograniczony do16KiB; pozostałe JSON mutacje do128KiB przed parsowaniem. Walidacja błędów nie odsyła haseł, TOTP ani uzasadnień.
+
+## Retencja beta
+
+`GET /settings/retention` zwraca `{seconds}` zalogowanym kontom. `PUT` tylko ADMIN+CSRF przyjmuje5–604800 sekund. Jedna polityka w DB ma domyślnie86400 s, migracja inicjalizuje ją atomowo, a testowy fallback używa upsert. Zmiana dotyczy przyszłych uploadów, nie przedłuża istniejących terminów. Każda zmiana polityki jest audytowana.
+
+W dev lifespan API co2 s uruchamia lokalny sweeper. Usuwa wszystkie wersje szyfrogramów danego wygasłego UUID i powiązane bufory work/preview/recover, nie rusza innych zadań. Utrwala EXPIRED, kasuje akceptację/review, raportuje błąd usuwania i ponawia próbę. Powtarzający się identyczny błąd nie zalewa audytu; usunięcie po naprawie tworzy wpis SUCCESS. API blokuje dostęp po terminie niezależnie od schedulera. Worker przed zapisem pobiera świeżą blokadę wiersza i ponownie kontroluje retencję po szyfrowaniu, aby nie wskrzesić wygasłego zadania. To minimalny scheduler dev, nie gwarancja bezpiecznego nadpisania SSD ani kompletnego enterprise disaster recovery.

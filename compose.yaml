@@ -28,6 +28,7 @@ services:
     build:
       context: .
       dockerfile: backend/Dockerfile
+      target: api
     environment:
       RW_ENV: dev
       RW_DATABASE_URL: postgresql+psycopg://reporterswatch:${RW_DEV_DB_PASSWORD:?Run python scripts/configure_dev.py first}@db:5432/reporterswatch
@@ -39,14 +40,15 @@ services:
       RW_STORAGE_DIR: /var/lib/reporterswatch
       RW_TEMP_DIR: /run/reporterswatch-tmp
       RW_OFFLINE_FIXTURE_DIR: /app/demo_data
+      RW_REQUIRE_WORKER_READINESS: 'true'
       TMPDIR: /run/reporterswatch-tmp
     volumes:
       - encrypted_media:/var/lib/reporterswatch
-      - ./secrets:/run/reporterswatch-secrets:ro
+      - ${RW_DEV_SECRETS_DIR:-./secrets}:/run/reporterswatch-secrets:ro
     tmpfs:
       - /run/reporterswatch-tmp:rw,noexec,nosuid,size=536870912,uid=1000,gid=1000,mode=0700
     ports:
-      - '127.0.0.1:8001:8000'
+      - '127.0.0.1:${RW_API_PORT:-8001}:8000'
     depends_on:
       db:
         condition: service_healthy
@@ -61,6 +63,7 @@ services:
     build:
       context: .
       dockerfile: backend/Dockerfile
+      target: worker
     command: [worker]
     environment:
       RW_ENV: dev
@@ -72,6 +75,10 @@ services:
       RW_STORAGE_DIR: /var/lib/reporterswatch
       RW_TEMP_DIR: /run/reporterswatch-tmp
       RW_OFFLINE_FIXTURE_DIR: /app/demo_data
+      RW_LOCAL_MODELS_ENABLED: ${RW_LOCAL_MODELS_ENABLED:-true}
+      RW_ASR_MODEL_DIR: /opt/reporterswatch/models/whisper-base
+      RW_ASR_CPU_THREADS: ${RW_ASR_CPU_THREADS:-4}
+      OMP_THREAD_LIMIT: '1'
       TMPDIR: /run/reporterswatch-tmp
     volumes:
       - encrypted_media:/var/lib/reporterswatch
@@ -90,7 +97,7 @@ services:
     tmpfs:
       - /var/cache/nginx:rw,noexec,nosuid,size=536870912,uid=101,gid=101,mode=0700
     ports:
-      - '127.0.0.1:8081:80'
+      - '127.0.0.1:${RW_WEB_PORT:-8081}:80'
     depends_on:
       api:
         condition: service_healthy

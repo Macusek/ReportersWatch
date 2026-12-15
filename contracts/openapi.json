@@ -2,8 +2,8 @@
   "openapi": "3.1.0",
   "info": {
     "title": "ReportersWatch API",
-    "description": "Academic prototype. MFA, queued processing and protected draft review. No export.",
-    "version": "0.3.0"
+    "description": "Academic beta. MFA, local encrypted versioned review, approval, export and recovery.",
+    "version": "0.4.0"
   },
   "paths": {
     "/health": {
@@ -51,6 +51,31 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/HealthResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/test-mode": {
+      "get": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Auth Test Mode",
+        "operationId": "auth_test_mode_auth_test_mode_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "boolean"
+                  },
+                  "type": "object",
+                  "title": "Response Auth Test Mode Auth Test Mode Get"
                 }
               }
             }
@@ -219,6 +244,38 @@
         ]
       }
     },
+    "/adapters": {
+      "get": {
+        "tags": [
+          "diagnostics"
+        ],
+        "summary": "Adapters",
+        "operationId": "adapters_adapters_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdapterReadiness"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session missing or expired"
+          },
+          "503": {
+            "description": "Local service unavailable"
+          }
+        },
+        "security": [
+          {
+            "SessionCookie": []
+          }
+        ]
+      }
+    },
     "/jobs": {
       "get": {
         "tags": [
@@ -276,19 +333,40 @@
             "description": "Session missing or expired"
           },
           "503": {
-            "description": "Local service unavailable"
+            "description": "Local service unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CodedMediaErrorResponse"
+                }
+              }
+            }
           },
           "403": {
             "description": "Role or CSRF denied"
           },
           "422": {
-            "description": "Invalid media or request"
+            "description": "Invalid media or request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CodedMediaErrorResponse"
+                }
+              }
+            }
           },
           "429": {
             "description": "Import or login limit"
           },
           "413": {
-            "description": "Request too large"
+            "description": "Request too large",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CodedMediaErrorResponse"
+                }
+              }
+            }
           }
         },
         "parameters": [
@@ -444,7 +522,14 @@
             "description": "Job unavailable"
           },
           "409": {
-            "description": "Draft unavailable"
+            "description": "Draft unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CodedMediaErrorResponse"
+                }
+              }
+            }
           },
           "410": {
             "description": "Retention expired"
@@ -513,7 +598,14 @@
             "description": "Job unavailable"
           },
           "409": {
-            "description": "Draft unavailable"
+            "description": "Draft unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CodedMediaErrorResponse"
+                }
+              }
+            }
           },
           "410": {
             "description": "Retention expired"
@@ -535,6 +627,678 @@
             }
           }
         }
+      }
+    },
+    "/jobs/{job_id}/uncertainty/preview": {
+      "post": {
+        "tags": [
+          "editorial"
+        ],
+        "summary": "Uncertainty Preview",
+        "operationId": "uncertainty_preview_jobs__job_id__uncertainty_preview_post",
+        "security": [
+          {
+            "SessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Job Id"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Token returned by login/me"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UncertaintyPreviewRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Session missing or expired"
+          },
+          "503": {
+            "description": "Local service unavailable"
+          },
+          "403": {
+            "description": "Role or CSRF denied"
+          },
+          "422": {
+            "description": "Invalid media or request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CodedMediaErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Import or login limit"
+          },
+          "413": {
+            "description": "Request too large"
+          },
+          "409": {
+            "description": "Version/state conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CodedMediaErrorResponse"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "Retention expired"
+          },
+          "404": {
+            "description": "Job unavailable"
+          }
+        }
+      }
+    },
+    "/jobs/{job_id}/uncertainty/resolve": {
+      "post": {
+        "tags": [
+          "editorial"
+        ],
+        "summary": "Uncertainty Resolve",
+        "operationId": "uncertainty_resolve_jobs__job_id__uncertainty_resolve_post",
+        "security": [
+          {
+            "SessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Job Id"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Token returned by login/me"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UncertaintyDecisionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session missing or expired"
+          },
+          "503": {
+            "description": "Local service unavailable"
+          },
+          "403": {
+            "description": "Role or CSRF denied"
+          },
+          "422": {
+            "description": "Invalid media or request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CodedMediaErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Import or login limit"
+          },
+          "413": {
+            "description": "Request too large"
+          },
+          "409": {
+            "description": "Version/state conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CodedMediaErrorResponse"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "Retention expired"
+          },
+          "404": {
+            "description": "Job unavailable"
+          }
+        }
+      }
+    },
+    "/jobs/{job_id}/corrections": {
+      "post": {
+        "tags": [
+          "editorial"
+        ],
+        "summary": "Corrections",
+        "operationId": "corrections_jobs__job_id__corrections_post",
+        "security": [
+          {
+            "SessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Job Id"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Token returned by login/me"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CorrectionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session missing or expired"
+          },
+          "503": {
+            "description": "Local service unavailable"
+          },
+          "403": {
+            "description": "Role or CSRF denied"
+          },
+          "422": {
+            "description": "Invalid media or request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CodedMediaErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Import or login limit"
+          },
+          "413": {
+            "description": "Request too large"
+          },
+          "409": {
+            "description": "Version/state conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CodedMediaErrorResponse"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "Retention expired"
+          },
+          "404": {
+            "description": "Job unavailable"
+          }
+        }
+      }
+    },
+    "/jobs/{job_id}/approve": {
+      "post": {
+        "tags": [
+          "editorial"
+        ],
+        "summary": "Approval",
+        "operationId": "approval_jobs__job_id__approve_post",
+        "security": [
+          {
+            "SessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Job Id"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Token returned by login/me"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApproveRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session missing or expired"
+          },
+          "503": {
+            "description": "Local service unavailable"
+          },
+          "403": {
+            "description": "Role or CSRF denied"
+          },
+          "422": {
+            "description": "Invalid media or request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CodedMediaErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Import or login limit"
+          },
+          "413": {
+            "description": "Request too large"
+          },
+          "409": {
+            "description": "Version/state conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CodedMediaErrorResponse"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "Retention expired"
+          },
+          "404": {
+            "description": "Job unavailable"
+          }
+        }
+      }
+    },
+    "/jobs/{job_id}/export": {
+      "post": {
+        "tags": [
+          "editorial"
+        ],
+        "summary": "Export",
+        "operationId": "export_jobs__job_id__export_post",
+        "security": [
+          {
+            "SessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Job Id"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Token returned by login/me"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VersionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "401": {
+            "description": "Session missing or expired"
+          },
+          "503": {
+            "description": "Local service unavailable"
+          },
+          "403": {
+            "description": "Role or CSRF denied"
+          },
+          "422": {
+            "description": "Invalid media or request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CodedMediaErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Import or login limit"
+          },
+          "413": {
+            "description": "Request too large"
+          },
+          "409": {
+            "description": "Version/state conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CodedMediaErrorResponse"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "Retention expired"
+          },
+          "404": {
+            "description": "Job unavailable"
+          }
+        }
+      }
+    },
+    "/jobs/{job_id}/recover": {
+      "post": {
+        "tags": [
+          "recovery"
+        ],
+        "summary": "Recover",
+        "operationId": "recover_jobs__job_id__recover_post",
+        "security": [
+          {
+            "SessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Job Id"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Token returned by login/me"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecoveryRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "401": {
+            "description": "Session missing or expired"
+          },
+          "503": {
+            "description": "Local service unavailable"
+          },
+          "403": {
+            "description": "Role or CSRF denied"
+          },
+          "422": {
+            "description": "Invalid media or request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CodedMediaErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Import or login limit"
+          },
+          "413": {
+            "description": "Request too large"
+          },
+          "409": {
+            "description": "Version/state conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CodedMediaErrorResponse"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "Retention expired"
+          },
+          "404": {
+            "description": "Job unavailable"
+          }
+        }
+      }
+    },
+    "/settings/retention": {
+      "get": {
+        "tags": [
+          "settings"
+        ],
+        "summary": "Get Retention",
+        "operationId": "get_retention_settings_retention_get",
+        "security": [
+          {
+            "SessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RetentionResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session missing or expired"
+          },
+          "503": {
+            "description": "Local service unavailable"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "settings"
+        ],
+        "summary": "Put Retention",
+        "operationId": "put_retention_settings_retention_put",
+        "security": [
+          {
+            "SessionCookie": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RetentionResponse"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RetentionResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session missing or expired"
+          },
+          "503": {
+            "description": "Local service unavailable"
+          },
+          "403": {
+            "description": "Role or CSRF denied"
+          },
+          "422": {
+            "description": "Invalid media or request"
+          },
+          "429": {
+            "description": "Import or login limit"
+          },
+          "413": {
+            "description": "Request too large"
+          }
+        },
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Token returned by login/me"
+          }
+        ]
       }
     },
     "/contract": {
@@ -589,6 +1353,53 @@
         ],
         "title": "AdapterInfo"
       },
+      "AdapterReadiness": {
+        "properties": {
+          "worker_ready": {
+            "type": "boolean",
+            "title": "Worker Ready",
+            "default": false
+          },
+          "FACE": {
+            "type": "boolean",
+            "title": "Face",
+            "default": false
+          },
+          "TEXT": {
+            "type": "boolean",
+            "title": "Text",
+            "default": false
+          },
+          "VOICE": {
+            "type": "boolean",
+            "title": "Voice",
+            "default": false
+          }
+        },
+        "type": "object",
+        "title": "AdapterReadiness"
+      },
+      "ApproveRequest": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Version"
+          },
+          "acknowledged": {
+            "type": "boolean",
+            "const": true,
+            "title": "Acknowledged"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "version",
+          "acknowledged"
+        ],
+        "title": "ApproveRequest"
+      },
       "BoundingBox": {
         "properties": {
           "x": {
@@ -622,13 +1433,36 @@
         ],
         "title": "BoundingBox"
       },
+      "CodedMediaErrorResponse": {
+        "properties": {
+          "detail": {
+            "type": "string",
+            "title": "Detail"
+          },
+          "code": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MediaErrorCode"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "detail"
+        ],
+        "title": "CodedMediaErrorResponse"
+      },
       "ContractResponse": {
         "properties": {
           "version": {
             "type": "string",
-            "const": "0.3.0",
+            "const": "0.4.0",
             "title": "Version",
-            "default": "0.3.0"
+            "default": "0.4.0"
           },
           "roles": {
             "items": {
@@ -657,6 +1491,130 @@
           "statuses"
         ],
         "title": "ContractResponse"
+      },
+      "CorrectionRequest": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Version"
+          },
+          "masks": {
+            "items": {
+              "$ref": "#/components/schemas/MaskCorrection"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "title": "Masks"
+          },
+          "protected_changes": {
+            "items": {
+              "$ref": "#/components/schemas/GrantedCorrection"
+            },
+            "type": "array",
+            "maxItems": 40,
+            "title": "Protected Changes"
+          },
+          "protected_acknowledged": {
+            "anyOf": [
+              {
+                "type": "boolean",
+                "const": true
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Protected Acknowledged"
+          },
+          "protected_reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500,
+                "minLength": 10,
+                "format": "password",
+                "writeOnly": true
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Protected Reason"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "version",
+          "masks"
+        ],
+        "title": "CorrectionRequest"
+      },
+      "GrantedCorrection": {
+        "properties": {
+          "start_ms": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Start Ms"
+          },
+          "end_ms": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "End Ms"
+          },
+          "receipt": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Receipt"
+          },
+          "decision": {
+            "type": "string",
+            "enum": [
+              "remove",
+              "replace"
+            ],
+            "title": "Decision"
+          },
+          "boxes": {
+            "items": {
+              "$ref": "#/components/schemas/BoundingBox"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Boxes"
+          },
+          "timed_boxes": {
+            "items": {
+              "$ref": "#/components/schemas/TimedMask"
+            },
+            "type": "array",
+            "maxItems": 60,
+            "title": "Timed Boxes"
+          },
+          "grant_start_ms": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Grant Start Ms"
+          },
+          "grant_end_ms": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Grant End Ms"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "start_ms",
+          "end_ms",
+          "receipt",
+          "decision",
+          "grant_start_ms",
+          "grant_end_ms"
+        ],
+        "title": "GrantedCorrection"
       },
       "HTTPValidationError": {
         "properties": {
@@ -731,6 +1689,18 @@
             "type": "string",
             "format": "uuid",
             "title": "Id"
+          },
+          "display_name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 160
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Display Name"
           },
           "status": {
             "$ref": "#/components/schemas/JobStatus"
@@ -808,6 +1778,44 @@
               }
             ],
             "title": "Processing Error"
+          },
+          "processing_error_code": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MediaErrorCode"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "approved_version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Approved Version"
+          },
+          "export_available": {
+            "type": "boolean",
+            "title": "Export Available"
+          },
+          "statistics": {
+            "$ref": "#/components/schemas/Statistics"
+          },
+          "processing_stage": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/JobStage"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -822,9 +1830,30 @@
           "metadata",
           "status_history",
           "preview_available",
-          "processing_error"
+          "processing_error",
+          "approved_version",
+          "export_available",
+          "statistics"
         ],
         "title": "JobResponse"
+      },
+      "JobStage": {
+        "properties": {
+          "name": {
+            "$ref": "#/components/schemas/Stage"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "at"
+        ],
+        "title": "JobStage"
       },
       "JobStatus": {
         "type": "string",
@@ -859,22 +1888,189 @@
             "writeOnly": true
           },
           "totp": {
-            "type": "string",
-            "maxLength": 6,
-            "minLength": 6,
-            "format": "password",
-            "title": "Totp",
-            "writeOnly": true
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 6,
+                "minLength": 6,
+                "format": "password",
+                "writeOnly": true
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Totp"
           }
         },
         "additionalProperties": false,
         "type": "object",
         "required": [
           "login",
-          "password",
-          "totp"
+          "password"
         ],
         "title": "LoginRequest"
+      },
+      "ManualVerification": {
+        "properties": {
+          "start_ms": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Start Ms"
+          },
+          "end_ms": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "End Ms"
+          },
+          "boxes": {
+            "items": {
+              "$ref": "#/components/schemas/BoundingBox"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Boxes",
+            "default": []
+          },
+          "timed_boxes": {
+            "items": {
+              "$ref": "#/components/schemas/TimedMask"
+            },
+            "type": "array",
+            "maxItems": 60,
+            "title": "Timed Boxes",
+            "default": []
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "start_ms",
+          "end_ms"
+        ],
+        "title": "ManualVerification"
+      },
+      "MaskCorrection": {
+        "properties": {
+          "start_ms": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Start Ms"
+          },
+          "end_ms": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "End Ms"
+          },
+          "bbox": {
+            "$ref": "#/components/schemas/BoundingBox"
+          },
+          "keyframes": {
+            "items": {
+              "$ref": "#/components/schemas/MaskKeyframe"
+            },
+            "type": "array",
+            "maxItems": 60,
+            "title": "Keyframes",
+            "default": []
+          },
+          "id": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Id"
+          },
+          "event_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Event Id"
+          },
+          "track_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Track Id"
+          },
+          "operation": {
+            "type": "string",
+            "enum": [
+              "replace",
+              "remove"
+            ],
+            "title": "Operation",
+            "default": "replace"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "FACE",
+              "PLATE",
+              "TEXT"
+            ],
+            "title": "Kind"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "start_ms",
+          "end_ms",
+          "bbox",
+          "id",
+          "kind"
+        ],
+        "title": "MaskCorrection"
+      },
+      "MaskKeyframe": {
+        "properties": {
+          "at_ms": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "At Ms"
+          },
+          "bbox": {
+            "$ref": "#/components/schemas/BoundingBox"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "at_ms",
+          "bbox"
+        ],
+        "title": "MaskKeyframe"
+      },
+      "MediaErrorCode": {
+        "type": "string",
+        "enum": [
+          "INVALID_MEDIA",
+          "OCR_ADAPTER_UNAVAILABLE",
+          "ASR_ADAPTER_UNAVAILABLE",
+          "ASR_INFERENCE_FAILED",
+          "WORKER_UNAVAILABLE",
+          "REQUIRED_LOCAL_MEDIA_ADAPTER_UNAVAILABLE",
+          "UNSUPPORTED_VFR",
+          "RESOURCE_BUDGET_EXCEEDED",
+          "MEDIA_DECODE_FAILED",
+          "FAIL_SAFE_MASK_PROTECTED",
+          "OFFLINE_PROCESSING_FAILED"
+        ],
+        "title": "MediaErrorCode"
       },
       "MetadataResponse": {
         "properties": {
@@ -938,6 +2134,33 @@
         ],
         "title": "MetadataResponse"
       },
+      "RecoveryRequest": {
+        "properties": {
+          "totp": {
+            "type": "string",
+            "maxLength": 6,
+            "minLength": 6,
+            "format": "password",
+            "title": "Totp",
+            "writeOnly": true
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 10,
+            "format": "password",
+            "title": "Reason",
+            "writeOnly": true
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "totp",
+          "reason"
+        ],
+        "title": "RecoveryRequest"
+      },
       "ReporterProfile": {
         "properties": {
           "id": {
@@ -981,6 +2204,22 @@
           "total"
         ],
         "title": "ReporterProfilesResponse"
+      },
+      "RetentionResponse": {
+        "properties": {
+          "seconds": {
+            "type": "integer",
+            "maximum": 604800.0,
+            "minimum": 5.0,
+            "title": "Seconds"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "seconds"
+        ],
+        "title": "RetentionResponse"
       },
       "ReviewEvent": {
         "properties": {
@@ -1050,6 +2289,11 @@
           "adapter": {
             "type": "string",
             "title": "Adapter"
+          },
+          "is_fail_safe": {
+            "type": "boolean",
+            "title": "Is Fail Safe",
+            "default": false
           }
         },
         "additionalProperties": false,
@@ -1128,6 +2372,13 @@
             "type": "string",
             "title": "Warning"
           },
+          "manual_verifications": {
+            "items": {
+              "$ref": "#/components/schemas/ManualVerification"
+            },
+            "type": "array",
+            "title": "Manual Verifications"
+          },
           "job_id": {
             "type": "string",
             "format": "uuid",
@@ -1140,6 +2391,16 @@
           "preview_url": {
             "type": "string",
             "title": "Preview Url"
+          },
+          "corrections": {
+            "items": {
+              "$ref": "#/components/schemas/MaskCorrection"
+            },
+            "type": "array",
+            "title": "Corrections"
+          },
+          "statistics": {
+            "$ref": "#/components/schemas/Statistics"
           }
         },
         "additionalProperties": false,
@@ -1150,7 +2411,9 @@
           "warning",
           "job_id",
           "version",
-          "preview_url"
+          "preview_url",
+          "corrections",
+          "statistics"
         ],
         "title": "ReviewResponse"
       },
@@ -1171,6 +2434,11 @@
           "csrf_token": {
             "type": "string",
             "title": "Csrf Token"
+          },
+          "synthetic_clip_review": {
+            "type": "boolean",
+            "title": "Synthetic Clip Review",
+            "default": false
           }
         },
         "type": "object",
@@ -1179,6 +2447,61 @@
           "csrf_token"
         ],
         "title": "SessionResponse"
+      },
+      "Stage": {
+        "type": "string",
+        "enum": [
+          "PREPARE",
+          "VIDEO",
+          "AUDIO_DECODE",
+          "ASR",
+          "AUDIO_REDACT",
+          "ENCODE",
+          "STORE"
+        ],
+        "title": "Stage"
+      },
+      "Statistics": {
+        "properties": {
+          "face_count": {
+            "type": "integer",
+            "title": "Face Count",
+            "default": 0
+          },
+          "plate_count": {
+            "type": "integer",
+            "title": "Plate Count",
+            "default": 0
+          },
+          "text_count": {
+            "type": "integer",
+            "title": "Text Count",
+            "default": 0
+          },
+          "audio_pii_count": {
+            "type": "integer",
+            "title": "Audio Pii Count",
+            "default": 0
+          },
+          "voice_count": {
+            "type": "integer",
+            "title": "Voice Count",
+            "default": 0
+          },
+          "processing_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Processing Ms"
+          }
+        },
+        "type": "object",
+        "title": "Statistics"
       },
       "StatusHistoryEntry": {
         "properties": {
@@ -1197,6 +2520,165 @@
           "at"
         ],
         "title": "StatusHistoryEntry"
+      },
+      "TimedMask": {
+        "properties": {
+          "start_ms": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Start Ms"
+          },
+          "end_ms": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "End Ms"
+          },
+          "bbox": {
+            "$ref": "#/components/schemas/BoundingBox"
+          },
+          "keyframes": {
+            "items": {
+              "$ref": "#/components/schemas/MaskKeyframe"
+            },
+            "type": "array",
+            "maxItems": 60,
+            "title": "Keyframes",
+            "default": []
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "start_ms",
+          "end_ms",
+          "bbox"
+        ],
+        "title": "TimedMask"
+      },
+      "UncertaintyDecisionRequest": {
+        "properties": {
+          "start_ms": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Start Ms"
+          },
+          "end_ms": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "End Ms"
+          },
+          "receipt": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Receipt"
+          },
+          "decision": {
+            "type": "string",
+            "enum": [
+              "remove",
+              "replace"
+            ],
+            "title": "Decision"
+          },
+          "boxes": {
+            "items": {
+              "$ref": "#/components/schemas/BoundingBox"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Boxes"
+          },
+          "timed_boxes": {
+            "items": {
+              "$ref": "#/components/schemas/TimedMask"
+            },
+            "type": "array",
+            "maxItems": 60,
+            "title": "Timed Boxes"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Version"
+          },
+          "acknowledged": {
+            "type": "boolean",
+            "const": true,
+            "title": "Acknowledged"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 10,
+            "format": "password",
+            "title": "Reason",
+            "writeOnly": true
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "start_ms",
+          "end_ms",
+          "receipt",
+          "decision",
+          "version",
+          "acknowledged",
+          "reason"
+        ],
+        "title": "UncertaintyDecisionRequest"
+      },
+      "UncertaintyPreviewRequest": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Version"
+          },
+          "start_ms": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Start Ms"
+          },
+          "end_ms": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "End Ms"
+          },
+          "totp": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 6,
+                "minLength": 6,
+                "format": "password",
+                "writeOnly": true
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Totp"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 10,
+            "format": "password",
+            "title": "Reason",
+            "writeOnly": true
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "version",
+          "start_ms",
+          "end_ms",
+          "reason"
+        ],
+        "title": "UncertaintyPreviewRequest"
       },
       "UserResponse": {
         "properties": {
@@ -1260,6 +2742,21 @@
           "type"
         ],
         "title": "ValidationError"
+      },
+      "VersionRequest": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Version"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "version"
+        ],
+        "title": "VersionRequest"
       }
     },
     "securitySchemes": {

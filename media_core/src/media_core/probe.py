@@ -7,15 +7,12 @@ import re
 import subprocess
 from pathlib import Path
 
+from .diagnostics import MediaDependencyUnavailable, MediaError, MediaErrorCode
 from .models import MediaMetadata
 
 
-class MediaError(RuntimeError):
-    pass
-
-
-class MediaDependencyUnavailable(MediaError):
-    """Required local adapter/binary is absent; API should return 503, not 422."""
+class MediaCommandRejected(MediaError):
+    """Local tool returned a failure without exposing its stderr."""
 
 
 def local_file(source: Path) -> Path:
@@ -51,10 +48,19 @@ def run_binary(args: list[str], *, timeout: float = 15) -> str:
     except OSError:
         raise MediaDependencyUnavailable("Local media binary could not be executed") from None
     except subprocess.TimeoutExpired:
-        raise MediaError("Media command timed out") from None
+        raise MediaError(
+            "Media command timed out", code=MediaErrorCode.RESOURCE_BUDGET_EXCEEDED
+        ) from None
     except subprocess.CalledProcessError:
-        raise MediaError("Media command rejected the input") from None
+        raise MediaCommandRejected("Media command rejected the input") from None
     return result.stdout
+
+
+def run_decode(args: list[str], **kwargs) -> str:
+    try:
+        return run_binary(args, **kwargs)
+    except MediaCommandRejected:
+        raise MediaError("Media decoding failed", code=MediaErrorCode.MEDIA_DECODE_FAILED) from None
 
 
 def _probe_document(source: Path, *, binary: str | None = None) -> dict:
@@ -67,7 +73,11 @@ def _probe_document(source: Path, *, binary: str | None = None) -> dict:
             "-protocol_whitelist",
             "file",
             "-show_entries",
-            "format=format_name,duration:stream=index,codec_type,codec_name,width,height,duration",
+            (
+                "format=format_name,duration:"
+                "stream=index,codec_type,codec_name,width,height,duration:"
+                "stream_side_data=rotation"
+            ),
             "-of",
             "json",
             str(path),
@@ -90,13 +100,28 @@ def _metadata(data: dict) -> MediaMetadata:
             raise ValueError
         video = next((s for s in data["streams"] if s["codec_type"] == "video"), {})
         audio = next((s for s in data["streams"] if s["codec_type"] == "audio"), {})
+        rotation = (
+            next(
+                (
+                    entry["rotation"]
+                    for entry in video.get("side_data_list", [])
+                    if "rotation" in entry
+                ),
+                0,
+            )
+            % 360
+        )
+        width, height = video.get("width"), video.get("height")
+        if rotation in (90, 270):
+            width, height = height, width
         return MediaMetadata(
             container=fmt["format_name"],
             duration_ms=round(duration * 1000),
             video_codec=video.get("codec_name"),
             audio_codec=audio.get("codec_name"),
-            width=video.get("width"),
-            height=video.get("height"),
+            width=width,
+            height=height,
+            rotation=rotation,
         )
     except (KeyError, ValueError, TypeError):
         raise MediaError("Invalid FFprobe metadata") from None
@@ -173,12 +198,7 @@ def _validate_streams(data: dict, extension: str) -> None:
             width, height = stream.get("width"), stream.get("height")
             if codec not in ("h264", "hevc"):
                 raise MediaError("Unsupported video codec in a media stream")
-            if not (
-                isinstance(width, int)
-                and isinstance(height, int)
-                and 1280 <= width <= 3840
-                and 720 <= height <= 2160
-            ):
+            if not supported_dimensions(width, height):
                 raise MediaError("Every video stream must be within 720p-4K")
         elif kind == "audio":
             if codec != ("mp3" if extension == ".mp3" else "aac"):
@@ -192,7 +212,7 @@ def _validate_streams(data: dict, extension: str) -> None:
 def decode_smoke(source: Path) -> None:
     """Decode only initial frames from ALL audio/video tracks; not a full integrity scan."""
     path = local_file(source)
-    run_binary(
+    run_decode(
         [
             os.environ.get("RW_FFMPEG", "ffmpeg"),
             "-nostdin",
@@ -251,6 +271,13 @@ def validate_file(source: Path, original_filename: str) -> MediaMetadata:
     return metadata
 
 
+def supported_dimensions(width: object, height: object) -> bool:
+    if not isinstance(width, int) or not isinstance(height, int):
+        return False
+    short, long = sorted((width, height))
+    return 720 <= short <= 2160 and 1280 <= long <= 3840
+
+
 def validate_input(metadata: MediaMetadata) -> None:
     """Server-side reusable profile check; does not trust the filename suffix."""
     containers = set(metadata.container.split(","))
@@ -268,7 +295,7 @@ def validate_input(metadata: MediaMetadata) -> None:
         raise MediaError("Unsupported embedded audio codec")
     if not (metadata.width and metadata.height):
         raise MediaError("Video dimensions missing")
-    if not (1280 <= metadata.width <= 3840 and 720 <= metadata.height <= 2160):
+    if not supported_dimensions(metadata.width, metadata.height):
         raise MediaError("Video dimensions must be within 720p-4K")
 
 

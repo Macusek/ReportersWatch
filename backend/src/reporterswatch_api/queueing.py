@@ -1,5 +1,7 @@
 """RQ carries only a canonical UUID; database owns lifecycle and review data."""
 
+from uuid import uuid4
+
 from redis import Redis
 from rq import Queue
 from rq.job import Job
@@ -52,17 +54,19 @@ def offline_queue(settings: Settings) -> Queue:
     )
 
 
-def enqueue_job(settings: Settings, job_id: str) -> None:
+def enqueue_job(settings: Settings, job_id: str) -> str:
     from rq.job import Callback
 
     job_id = canonical_uuid(job_id)
+    execution_id = str(uuid4())
     offline_queue(settings).enqueue_call(
         "reporterswatch_api.worker.process_job",
         args=(job_id,),
-        job_id=job_id,
+        job_id=execution_id,
         description=job_id,
         result_ttl=0,
         failure_ttl=0,
         on_failure=Callback("reporterswatch_api.worker.rq_failure"),
         on_stopped=Callback("reporterswatch_api.worker.rq_stopped"),
     )
+    return execution_id

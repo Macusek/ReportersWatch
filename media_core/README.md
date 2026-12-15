@@ -1,4 +1,4 @@
-# media_core v0.3
+# media_core v0.4
 
 Niezależny pakiet Python >=3.12. `pip install -e "./media_core[dev]"`.
 Wymagane lokalne FFmpeg **i FFprobe** (np. pakiet systemowy `ffmpeg` w Debianie).
@@ -59,7 +59,7 @@ detekcji** (artefakt sprintu 2). To pokazuje ograniczenie; nie ukrywamy tego
 mockiem. Nakładka CLI to oznaczony podgląd diagnostyczny, bez anonimizacji.
 Nie zaimplementowano pełnej detekcji tablic/OCR ani ASR. Sprint 3 dodaje
 baseline IoU i rzeczywisty draft offline opisany poniżej.
-Nie zmierzono recall, WER, re-identyfikacji, 4K ani latencji live.
+Nie zmierzono recall, WER, re-identyfikacji ani latencji live.
 
 FFmpeg ma warianty licencji zależne od konfiguracji; build z libx264 jest GPL.
 Przed dystrybucją trzeba sprawdzić konkretny build i obowiązki kodeków.
@@ -75,12 +75,16 @@ szyfruje odebrany wynik przed zapisem trwałym i sprząta cały katalog zadania.
 Zwykły plik wejściowy również musi znajdować się na tmpfs. Sam pakiet nie
 zarządza kluczami, sesją, kolejką, zatwierdzeniem ani eksportem.
 
-Przepływ obrazu to rzeczywiste dekodowanie FFmpeg do BGR, adapter detekcji,
-tracker IoU (próg 0,3), stała czarna maska z marginesem 16 px przyciętym do
-klatki i nowe kodowanie H.264. Brak twarzy przy zwykłym baseline Haar lub
-utrata ścieżki powodują konserwatywną pełną czarną klatkę, utrzymywaną do
-końca draftu. To nie jest wiarygodne rozpoznawanie reportera. Dla obrazu
-obsługujemy tylko CFR: niezgodne avg_frame_rate/r_frame_rate blokują wynik.
+Przepływ obrazu to strumieniowe dekodowanie PyAV/FFmpeg do BGR, adapter detekcji,
+tracking, czarne maski i nowe kodowanie H.264. Worker Compose uruchamia
+`YuNetFaceDetector` z ONNX pobranym i sprawdzonym podczas budowy. Tryb
+biblioteczny przyjmuje go jawnie wraz ze ścieżką do modelu. Pełna maska chroni
+każdą klatkę nierozstrzygniętego tracku. Lokalna maska wraca po dwóch
+potwierdzeniach dla każdego utraconego tracku. Zasady dopasowania, dowody i
+ograniczenia są w [RW-04](../docs/remediation/RW-04.md). CFR i VFR używają
+rzeczywistych PTS i podstawy czasu. Po obrocie telefonu o wielokrotność 90°
+przetwarzanie i współrzędne masek są odniesione do wyświetlanych pikseli.
+Audio jest wyrównywane do wspólnego początku osi, z ciszą przed opóźnioną ścieżką.
 Normalizujemy wyłącznie pierwszą ścieżkę wideo i pierwszą audio; pozostałe
 są usuwane, nie są kopiowane bez przetworzenia do wyniku.
 
@@ -100,17 +104,24 @@ wskazuje zaufany katalog manifestu, w kontenerze `/app/demo_data`. Kanoniczny
 film i manifest są kopiowane do obrazu; nie wolno generować ich ponownie w
 Dockerfile. Samo odtworzenie generatora może zmienić bajty kodeka i SHA.
 
-Dla zwykłych plików brak wymaganego OCR/ASR skutkuje `SAFE_BLOCKED`, bez
-draftu. W zdarzeniach i JSON nie ma surowych transkrypcji ani tekstu OCR;
-ręczne oznaczenia mają `is_placeholder=true`, `confidence=null` i jawne nazwy
+Compose konfiguruje Tesseract `pol+eng` i Faster-Whisper `base` CPU INT8
+dla zwykłych plików. Tryb biblioteczny pozwala jawnie przekazać adaptery
+`TesseractOCR()` i `FasterWhisperASR(model_directory)`. Funkcja ASR używa
+lokalnego katalogu z plikami instalowanymi przez `scripts/install_whisper_base.py`.
+Ograniczenia i odtwarzalne próby są w [RW-03](../docs/remediation/RW-03.md).
+Brak wymaganego OCR/ASR skutkuje `SAFE_BLOCKED`, bez
+draftu. W zdarzeniach i JSON nie ma surowych transkrypcji ani tekstu OCR.
+Ręczne oznaczenia z fixture mają `is_placeholder=true`, `confidence=null` i jawne nazwy
 adapterów. Transformacja maski/ciszy/pitch jest rzeczywista; to nie oznacza
 automatycznej detekcji ani anonimizacji o potwierdzonej jakości.
 
-Jawne budżety prototypu: maks. 240 klatek, 128 MiB surowego wideo na plik
-(osobno decoded i masked), 64 MiB surowego audio na etap, 5000 zdarzeń,
-maks. 60 FPS. Procesy FFmpeg pipeline mają timeout 60 s każdy, probe/walidacja
-15 s każdy. Większy materiał może zostać bezpiecznie zablokowany mimo zgodnego
-formatu wejścia; nie deklarujemy pełnego przetwarzania 30 min/4K. Błędy usuwają
+Jawne budżety prototypu: 128 MiB szacowanego jednoczesnego zestawu BGR,
+128 MiB skompresowanego wideo pośredniego, 64 MiB PCM na etap i ograniczony
+raport zdarzeń. Limit raportu nie przerywa nakładania masek na kolejne klatki.
+Procesy FFmpeg pipeline mają timeout 60 s każdy, probe/walidacja 15 s każdy.
+Zgodny format nie gwarantuje zmieszczenia w limitach czasu i tmpfs.
+Zweryfikowane profile opisuje [RW-02](../docs/remediation/RW-02.md).
+Błędy usuwają
 częściowy wynik i pliki pośrednie. Niezależny timeout zadania i tmpfs/cgroup
 powinien zapewniać worker. Retencją i usuwaniem zaszyfrowanych draftów zajmuje
 się backend, nie adapter.
@@ -126,3 +137,55 @@ syntetycznego fixture**, dla artefaktów demonstracyjnych. Worker używa zwykłe
 konstruktora bez tego wyjątku. Wynik to nowy `draft-UUID.mp4` oraz bezpieczny
 JSON na stdout, bez ścieżek, tekstu OCR ani transkrypcji. Odtworzenie własnego
 fixture (operacja deweloperska, nie build): `python demo_data/generate_offline.py`.
+
+## Sprint 4: wersje, korekty i jawny reporter fixture
+
+`ProcessingRequest` dodaje `version=1`, `reporter_profile_id=None` oraz
+`mask_corrections: tuple[MaskCorrection,...]`. `MaskCorrection` ma `id`,
+`event_id|null`, `kind=FACE|PLATE|TEXT`, `start_ms`, `end_ms` i `bbox`.
+Prostokąt ręczny jest końcowym obszarem maski, bez kolejnego automatycznego
+powiększenia. Automatyczne wykrycia nadal mają margines 16 px. Korekty są
+stosowane do zdarzeń **przed** rysowaniem masek na klatkach oryginału, nie
+na poprzednim drafcie. `event_id` zastępuje konkretne zdarzenie; `null` dodaje
+nową maskę. Granice/czas, duplikaty i nieznany cel blokują przetwarzanie.
+Maska przesunięta przez redaktora może jawnie odsłonić stary obszar; dlatego
+backend musi unieważnić starą akceptację i wymagać nowej akceptacji wersji.
+Nowy draft od wersji 2 ma nazwę `draft-UUID-v2.mp4`/`.mp3`. Zdarzenia korekt
+mają `editor-manual-mask-correction` i stabilny identyfikator/track korekty.
+Backend odpowiada za uprawnienia, zapis modelu korekt i bramkę eksportu.
+
+Nowe kanoniczne `beta-demo.mp4`, `.mov`, `.mp3` mają osobne manifesty SHA256.
+S3 `offline-demo` i jego hash pozostały bez zmian. Film beta ma dwie własne
+geometryczne twarze oraz tony o etykietach REPORTER/OTHER/UNCERTAIN, **nie
+prawdziwych mówców**. Jawny profil `demo-reporter` wraz z dopasowaniem SHA
+umożliwia wyłącznie ręczny fixture override `FixtureReporterMatcher` i
+przywrócenie próbek tonu reportera. Bez profilu, przy złym profilu lub dla
+innej zawartości nie ma wyjątku reportera. Zwykła etykieta ASR `REPORTER`
+również nie wystarcza: bez zaufanego fixture traktujemy ją jak UNCERTAIN.
+Interfejs `ReporterMatcher` i zdjęć referencyjnych jest zachowany; wiarygodna
+biometria nie jest zaimplementowana.
+
+OTHER i UNCERTAIN przechodzą rzeczywisty pitch-shift. Nakładający się różni
+mówcy są traktowani jako UNCERTAIN. Cisza PII jest nakładana po transformacji
+oraz ewentualnym ręcznym wyjątku reportera, więc obejmuje również PII reportera.
+Przedziały VOICE zależne od ręcznych etykiet fixture mają `is_placeholder=true`;
+sam adapter DSP pitch-shift jest rzeczywisty. Review nie zawiera transkrypcji.
+
+Weryfikacja beta rzeczywiście przetwarza MP4 i MOV do MP4/H.264/AAC oraz MP3
+do MP3. Testy dopuszczają 150 ms różnicy kontenera wynikającej z ramkowania
+kodeka audio, nie zmieniają limitu wejścia 30 minut. Pomiar tonów FFT, RMS
+ciszy i pikseli maski znajduje się w `reports/sprint-04/artifacts/`; nie jest
+miarą rozpoznawania tożsamości, recall ani WER. Wszystkie wcześniejsze budżety
+i ograniczenia adaptera tablic pozostają.
+
+Powtarzalny pokaz i artefakty beta w środowisku z `media_core[dev]`:
+
+```
+python reports/sprint-04/artifacts/measure-beta.py
+```
+
+Skrypt używa wyłącznie kanonicznych syntetycznych plików, jawnego profilu
+placeholder i diagnostycznego wyjątku dyskowego. Tworzy rzeczywiste pliki
+wynikowe, JSON kodeków/audio i PNG porównania maski v1/v2. Generator
+`python demo_data/generate_beta.py` jest tylko narzędziem deweloperskim;
+nie uruchamiać go w Dockerfile, kopiować film i manifesty razem.

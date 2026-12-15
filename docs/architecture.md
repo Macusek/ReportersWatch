@@ -1,4 +1,31 @@
-# Architektura — Sprint 03
+# Architektura — Sprint 04 / beta v0.1
+
+## Cykl bety
+
+```mermaid
+flowchart LR
+  upload[Import / walidacja / AES-GCM] --> queue[RQ: UUID]
+  queue --> process[Obraz i audio z oryginału w tmpfs]
+  process --> review[IN_REVIEW: chroniony draft i zdarzenia]
+  review --> correction[Korekta: nowa wersja / cofnięcie akceptacji]
+  correction --> queue
+  review --> approve[Akceptacja konkretnej wersji]
+  approve --> export[APPROVED / EXPORTED: autoryzowany download]
+  source[Zaszyfrowany oryginał] --> stepup[Każda rola: świeży TOTP + reason + audyt]
+  stepup --> recovery[Kontrolowany download po GCM]
+```
+
+API 0.4 i współdzielony MaskCorrection ustalono przed równoległą pracą (sprint-04-plan.md). Wersja i zatwierdzenie są sprawdzane na serwerze. Korekta zastępuje wskazane zdarzenie lub dodaje maskę, tworzy nową wersję z oryginału i wymaga ponownego review/akceptacji. Nie nakłada się kolejnych korekt na stratnie zakodowany draft. Brak wyniku/błąd/integralność/wygaśnięcie blokują publikację. Statystyki liczą zdarzenia, nie osoby i nie recall.
+
+Odzyskanie to odrębna autoryzacja: EDITOR własne, ADMIN i ORIGINAL_RECOVERY wszystkie zadania. Ponowne MFA ma wspólną ochronę przed powtórzeniem z logowaniem. Podanie uzasadnienia jest obowiązkowe, audyt ma jego digest zamiast tekstu. ORIGINAL_RECOVERY ma metadane i odzyskanie, bez review/korekt/akceptacji/eksportu. Zarówno wynik, jak i oryginał przechodzą pełną weryfikację GCM przed odpowiedzią; plaintext wyłącznie tmpfs, z usuwaniem po zakończeniu/przerwaniu.
+
+Polityka retencji jest trwała w PostgreSQL, domyślnie 24 h, zmiana ADMIN dotyczy nowych importów. Scheduler lokalnego API sprząta wygasłe szyfrogramy, zapisuje błędy do audytu; bramka dostępu opiera się na expires_at niezależnie od postępu kasowania. Kolejka/worker nadal pojedyncze offline; pełna rekonsyliacja po utracie hosta nie jest ukończona.
+
+Pipeline łączy H.264/AAC MP4 (również z MOV) lub MP3. Bazowe maskowanie/tracking/regex/wyciszenie/pitch-shift działają naprawdę. Reporter może pozostać bez zmiany jedynie w jawnie ręcznie opisanym zaufanym fixture z wybranym profilem. Nie ma produkcyjnego rozpoznawania tożsamości. Beta nie udostępnia live, docelowych modeli ani pomiarów jakości/wydajności.
+
+Compose ma API, worker, web, PostgreSQL, Redis i osobne tmpfs. Parametry portów i katalogu prywatnych kont pozwalają uruchomić oddzielny projekt z nowymi wolumenami. Pakiet źródłowy tworzony przez scripts/package_beta.py odrzuca Git-visible ścieżki sekretów; samodzielny start po rozpakowaniu wymaga wyłącznie README, konfiguratora i Docker Compose.
+
+Opis S3 i starszy poniżej jest historyczny; jego brak akceptacji/korekt/odzyskania zastępuje cykl S4 powyżej.
 
 ## Zmiany S3
 

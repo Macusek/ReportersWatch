@@ -37,3 +37,17 @@ oznaczeniach i dają wynik roboczy. Manifest jest zaufanym plikiem pakietowym;
 nie przyjmujemy jego treści od użytkownika/API. Nowa nazwa nie zmienia trybu,
 a zmiana bajtów filmu blokuje adaptery fixture. Nie regenerować kanonicznego
 filmu/manifestu podczas budowy obrazu; kopiować oba razem z Git.
+
+Sprint 4: własny generator `generate_beta.py` dostarcza kanoniczne
+`beta-demo.mp4`, `.mov`, `.mp3` oraz `beta-demo.json`, `beta-demo-mov.json`,
+`beta-demo-mp3.json` z oddzielnymi SHA256. To nadal CC0-1.0, własne rysunki
+i sinusoidy, bez prawdziwych osób ani mowy. S3 `offline-demo` nie jest zmieniany.
+Film 3 s/1280×720/6 FPS ma twarz OTHER i twarz REPORTER (ręczne etykiety).
+Ton 440 Hz od 0 do 1 s jest oznaczony REPORTER, 550 Hz od 1 do 2 s OTHER,
+660 Hz od 2 do 3 s UNCERTAIN. Dwa podprzedziały są ręcznie opisane jako
+syntetyczne PII, również u reportera. Profil `demo-reporter` pozwala na
+**jawny ręczny wyjątek fixture**, wyłącznie po dopasowaniu SHA256; nie jest
+biometrią ani modelem identyfikacji. OTHER/UNCERTAIN są transformowane,
+a PII wyciszane niezależnie od wyjątku głosu. Bez profilu lub ze zmienioną
+zawartością nie ma tego wyjątku. `generate_beta.py` nie jest uruchamiany
+w Dockerfile; kopiować gotowe kanoniczne pliki i manifesty razem.

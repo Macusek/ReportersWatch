@@ -6,6 +6,8 @@ const session = {
 };
 const job = {
   id: "job-fixture",
+  display_name: "synthetic.mp4",
+  status_history: [],
   status: "SAFE_BLOCKED",
   selected_features: ["FACE", "TEXT", "VOICE"],
   reporter_profile_id: "demo-reporter",
@@ -84,33 +86,42 @@ test("MFA form, empty dashboard, multipart upload, blocked detail, keyboard and 
   page,
 }) => {
   await mockApi(page);
-  await page.goto("/");
+  await page.goto("/", { waitUntil: "domcontentloaded" });
   await expect(page.getByLabel("Kod TOTP")).toBeVisible();
   await page.screenshot({
-    path: "../reports/sprint-03/artifacts/login.png",
+    path:
+      (process.env.RW_E2E_ARTIFACT_DIR ?? "../reports/sprint-04/artifacts") +
+      "/frontend-login.png",
     fullPage: true,
   });
   await loginFixture(page);
   await expect(page.getByText("Tu pojawią się Twoje materiały")).toBeVisible();
   await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
+  await page
+    .getByRole("navigation")
+    .getByRole("link", { name: "Nowe zadanie" })
+    .click();
   await page.getByLabel("Plik do importu").setInputFiles({
     name: "synthetic.mp4",
     mimeType: "video/mp4",
     buffer: Buffer.from("mocked synthetic bytes; real media tested separately"),
   });
   await page.getByLabel("Profil reportera").selectOption("demo-reporter");
-  await page.getByRole("button", { name: "Importuj bezpiecznie" }).focus();
+  await page.getByRole("button", { name: "Rozpocznij anonimizację" }).focus();
   await page.keyboard.press("Enter");
   await expect(
-    page.getByRole("heading", { name: "Szczegóły zadania" }),
+    page.getByRole("heading", { name: "synthetic.mp4", exact: true }),
   ).toBeVisible();
-  await expect(page.getByText("1280 × 720", { exact: false })).toBeVisible();
-  await expect(page.getByRole("status")).toContainText("SAFE_BLOCKED");
+  await expect(page.getByRole("status")).toContainText(
+    "Bezpiecznie zablokowany",
+  );
   await expect(
     page.getByRole("link", { name: /eksport|pobierz/i }),
   ).toHaveCount(0);
   await page.screenshot({
-    path: "../reports/sprint-03/artifacts/dashboard-mocked.png",
+    path:
+      (process.env.RW_E2E_ARTIFACT_DIR ?? "../reports/sprint-04/artifacts") +
+      "/frontend-dashboard-mocked.png",
     fullPage: true,
   });
   await page.setViewportSize({ width: 390, height: 844 });
@@ -120,7 +131,9 @@ test("MFA form, empty dashboard, multipart upload, blocked detail, keyboard and 
     ),
   ).toBe(true);
   await page.screenshot({
-    path: "../reports/sprint-03/artifacts/dashboard-mobile-mocked.png",
+    path:
+      (process.env.RW_E2E_ARTIFACT_DIR ?? "../reports/sprint-04/artifacts") +
+      "/frontend-dashboard-mobile-mocked.png",
     fullPage: true,
   });
   await page.getByRole("button", { name: "Wyloguj" }).click();
@@ -130,8 +143,12 @@ test("invalid upload is rejected visibly; checkbox selection is required", async
   page,
 }) => {
   await mockApi(page, true);
-  await page.goto("/");
+  await page.goto("/", { waitUntil: "domcontentloaded" });
   await loginFixture(page);
+  await page
+    .getByRole("navigation")
+    .getByRole("link", { name: "Nowe zadanie" })
+    .click();
   await page.getByLabel("Plik do importu").setInputFiles({
     name: "corrupt.mp4",
     mimeType: "video/mp4",
@@ -139,10 +156,10 @@ test("invalid upload is rejected visibly; checkbox selection is required", async
   });
   for (const label of ["Twarz", "Tekst", "Głos"])
     await page.getByLabel(label, { exact: true }).uncheck();
-  await page.getByRole("button", { name: "Importuj bezpiecznie" }).click();
+  await page.getByRole("button", { name: "Rozpocznij anonimizację" }).click();
   await expect(page.getByRole("alert")).toContainText("co najmniej jedną");
   await page.getByLabel("Twarz", { exact: true }).check();
-  await page.getByRole("button", { name: "Importuj bezpiecznie" }).click();
+  await page.getByRole("button", { name: "Rozpocznij anonimizację" }).click();
   await expect(page.getByRole("alert")).toContainText("sygnatury");
   await expect(page.getByRole("alert")).toBeFocused();
 });
@@ -191,6 +208,33 @@ test("queued processing review timeline and unsaved local mask corrections", asy
         confidence: null,
         is_placeholder: true,
         adapter: "fixture-face",
+      },
+      {
+        id: "safe-frame-rw05",
+        kind: "FACE",
+        start_ms: 1533,
+        end_ms: 1810,
+        bbox: { x: 0, y: 0, width: 1280, height: 720 },
+        is_fail_safe: true,
+        is_placeholder: false,
+        adapter: "conservative-full-frame-on-uncertainty",
+      },
+      {
+        id: "text-rw05",
+        kind: "TEXT",
+        start_ms: 350,
+        end_ms: 970,
+        bbox: { x: 150, y: 480, width: 180, height: 90 },
+        is_placeholder: true,
+        adapter: "fixture-text",
+      },
+      {
+        id: "voice-rw05",
+        kind: "VOICE",
+        start_ms: 210,
+        end_ms: 1240,
+        is_placeholder: true,
+        adapter: "fixture-voice",
       },
     ],
     adapters: [
@@ -242,7 +286,6 @@ test("queued processing review timeline and unsaved local mask corrections", asy
     }
     if (path === "/api/jobs") {
       if (!imported) return route.fulfill({ json: { items: [], total: 0 } });
-      polls++;
       return route.fulfill({
         json: {
           items: [
@@ -261,27 +304,40 @@ test("queued processing review timeline and unsaved local mask corrections", asy
         },
       });
     }
+    if (++polls === 1)
+      return route.fulfill({
+        json: {
+          ...ready,
+          status: "PROCESSING",
+          preview_available: false,
+          status_history: history.slice(0, 4),
+        },
+      });
     return route.fulfill({ json: ready });
   });
-  await page.goto("/");
+  await page.goto("/", { waitUntil: "domcontentloaded" });
   await loginFixture(page);
+  await page
+    .getByRole("navigation")
+    .getByRole("link", { name: "Nowe zadanie" })
+    .click();
   await page.getByLabel("Plik do importu").setInputFiles({
     name: "synthetic.mp4",
     mimeType: "video/mp4",
     buffer: Buffer.from("mock upload"),
   });
-  await page.getByRole("button", { name: "Importuj bezpiecznie" }).click();
+  await page.getByRole("button", { name: "Rozpocznij anonimizację" }).click();
   await expect(
-    page.getByText(/Zaimportowano zadanie.*Status: QUEUED/),
+    page.getByRole("heading", { name: "Przetwarzanie materiału" }),
   ).toBeVisible();
   await expect(
-    page.getByText("PROCESSING", { exact: true }).first(),
+    page.getByRole("status").filter({ hasText: "Anonimizacja" }),
   ).toBeVisible({ timeout: 5000 });
   const player = page.getByLabel("Chroniony podgląd wersji roboczej", {
     exact: true,
   });
   await expect(player).toBeVisible({ timeout: 7000 });
-  await expect(page.getByText("Pewność: brak oceny")).toBeVisible();
+  await expect(page.getByText("Pewność: brak oceny")).toHaveCount(0);
   await expect
     .poll(
       () =>
@@ -289,6 +345,30 @@ test("queued processing review timeline and unsaved local mask corrections", asy
       { timeout: 10000 },
     )
     .toBeGreaterThan(0);
+  const protectedSegment = page.getByRole("button", {
+    name: /Przejdź do Pełna maska/,
+  });
+  await protectedSegment.focus();
+  await page.keyboard.press("Enter");
+  await expect
+    .poll(() =>
+      player.evaluate((element) => (element as HTMLVideoElement).currentTime),
+    )
+    .toBeCloseTo(1.533, 3);
+  await expect(page.locator(".timeline-selection")).toContainText(
+    "Maska jest chroniona.",
+  );
+  await expect(page.locator(".review-mask-overlay .protected")).toHaveCount(1);
+  await page.getByText("Szczegółowe wykrycia, adaptery i diagnostyka").click();
+  await expect(page.getByText("Pewność: brak oceny")).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: /Skoryguj zdarzenie safe-frame/ }),
+  ).toHaveCount(0);
+  if (process.env.RW_E2E_ARTIFACT_DIR) {
+    await page.locator(".review-timeline").screenshot({
+      path: `${process.env.RW_E2E_ARTIFACT_DIR}/rw05-timeline.png`,
+    });
+  }
   await page.getByRole("button", { name: /Przejdź do Twarz/ }).click();
   await expect
     .poll(() =>
@@ -296,11 +376,12 @@ test("queued processing review timeline and unsaved local mask corrections", asy
     )
     .toBeCloseTo(0.5, 1);
   await page.getByRole("button", { name: "Dodaj lokalną maskę" }).click();
+  await page.getByText("Zaawansowane współrzędne", { exact: true }).click();
   await page.getByLabel("X (px)", { exact: true }).fill("25");
   await page.getByRole("button", { name: /Przesuń lokalną maskę 1/ }).focus();
   await page.keyboard.press("ArrowRight");
   await expect(page.getByLabel("X (px)", { exact: true })).toHaveValue("26");
-  await expect(page.locator(".local-mask-overlay span")).toHaveCount(1);
+  await expect(page.locator(".editor-overlay rect.planned")).toHaveCount(1);
   await expect
     .poll(
       () =>
@@ -315,13 +396,21 @@ test("queued processing review timeline and unsaved local mask corrections", asy
       ),
   );
   await expect(
-    page.getByText(/Korekty lokalne, niezapisane i niewygenerowane/),
+    page.getByText(/Niezapisane korekty. Nakładki są planem zmian/),
   ).toBeVisible();
   await expect(
-    page.getByRole("button", { name: /eksportuj|zatwierdź|zapisz korekty/i }),
-  ).toHaveCount(0);
-  await page.locator(".review-panel").screenshot({
-    path: "../reports/sprint-03/artifacts/review-mocked.png",
+    page.getByRole("button", { name: /Eksportuj wersję/ }),
+  ).toBeDisabled();
+  await expect(
+    page.getByRole("button", { name: /Zatwierdź wersję/ }),
+  ).toBeDisabled();
+  await expect(
+    page.getByRole("button", { name: "Zapisz wszystkie korekty" }),
+  ).toBeEnabled();
+  await page.locator(".editor-workspace").screenshot({
+    path:
+      (process.env.RW_E2E_ARTIFACT_DIR ?? "../reports/sprint-04/artifacts") +
+      "/frontend-review-mocked.png",
   });
   await page.setViewportSize({ width: 390, height: 844 });
   expect(
@@ -329,8 +418,10 @@ test("queued processing review timeline and unsaved local mask corrections", asy
       () => document.documentElement.scrollWidth <= window.innerWidth,
     ),
   ).toBe(true);
-  await page.locator(".review-panel").screenshot({
-    path: "../reports/sprint-03/artifacts/review-mobile-mocked.png",
+  await page.locator(".editor-workspace").screenshot({
+    path:
+      (process.env.RW_E2E_ARTIFACT_DIR ?? "../reports/sprint-04/artifacts") +
+      "/frontend-review-mobile-mocked.png",
   });
 });
 
@@ -338,10 +429,11 @@ test("worker failure never reveals a preview or original fallback", async ({
   page,
 }) => {
   await mockApi(page);
-  await page.route("**/api/jobs", async (route) =>
-    route.request().method() === "POST"
+  await page.route("**/api/jobs**", async (route) =>
+    route.request().method() === "POST" ||
+    route.request().url().endsWith("/jobs/job-fixture")
       ? route.fulfill({
-          status: 201,
+          status: route.request().method() === "POST" ? 201 : 200,
           json: {
             ...job,
             status: "FAILED",
@@ -353,17 +445,19 @@ test("worker failure never reveals a preview or original fallback", async ({
         })
       : route.fulfill({ json: { items: [], total: 0 } }),
   );
-  await page.goto("/");
+  await page.goto("/", { waitUntil: "domcontentloaded" });
   await loginFixture(page);
+  await page
+    .getByRole("navigation")
+    .getByRole("link", { name: "Nowe zadanie" })
+    .click();
   await page.getByLabel("Plik do importu").setInputFiles({
     name: "failed.mp4",
     mimeType: "video/mp4",
     buffer: Buffer.from("mock upload"),
   });
-  await page.getByRole("button", { name: "Importuj bezpiecznie" }).click();
-  await expect(
-    page.getByText(/Błąd przetwarzania: Adapter wymagany/),
-  ).toBeVisible();
+  await page.getByRole("button", { name: "Rozpocznij anonimizację" }).click();
+  await expect(page.getByText(/Adapter wymagany przez politykę/)).toBeVisible();
   await expect(page.locator("video, audio")).toHaveCount(0);
   await expect(
     page.getByRole("button", { name: /eksportuj|zatwierdź|pobierz/i }),

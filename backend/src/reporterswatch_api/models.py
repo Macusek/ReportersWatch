@@ -71,6 +71,11 @@ class MediaJob(Base):
     processing_error: Mapped[str | None] = mapped_column(String(200))
     draft_object_key: Mapped[str | None] = mapped_column(String(100))
     review_report: Mapped[dict | None] = mapped_column(JSON)
+    approved_version: Mapped[int | None] = mapped_column()
+    mask_corrections: Mapped[list[dict] | None] = mapped_column(JSON)
+    source_extension: Mapped[str | None] = mapped_column(String(5))
+    display_name: Mapped[str | None] = mapped_column(String(160))
+    manual_verifications: Mapped[list[dict] | None] = mapped_column(JSON)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=lambda: datetime.now(UTC)
     )
@@ -87,6 +92,7 @@ class AuditEvent(Base):
     action: Mapped[str] = mapped_column(String(64))
     object_id: Mapped[uuid.UUID | None] = mapped_column(Uuid)
     result: Mapped[str] = mapped_column(String(32))
+    details: Mapped[dict | None] = mapped_column(JSON)
     timestamp: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=lambda: datetime.now(UTC)
     )
@@ -104,3 +110,12 @@ class LoginThrottle(Base):
     bucket: Mapped[str] = mapped_column(String(64), primary_key=True)
     failures: Mapped[int] = mapped_column(default=0)
     reset_epoch: Mapped[int] = mapped_column()
+
+
+class RetentionPolicy(Base):
+    __tablename__ = "retention_policy"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    seconds: Mapped[int] = mapped_column()
+    __table_args__ = (
+        CheckConstraint("seconds >= 5 AND seconds <= 604800", name="ck_retention_range"),
+    )

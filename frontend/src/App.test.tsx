@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import App from "./App";
 
 const session = {
@@ -9,6 +9,8 @@ const session = {
 };
 const job = {
   id: "job-fixture",
+  display_name: "test.mp4",
+  status_history: [],
   status: "SAFE_BLOCKED",
   selected_features: ["FACE", "TEXT", "VOICE"],
   reporter_profile_id: null,
@@ -40,6 +42,13 @@ function install(override?: (path: string, init?: RequestInit) => unknown) {
     if (path.endsWith("auth/logout")) return response(null, 204);
     if (path.endsWith("health"))
       return response({ status: "ok", api: "ok", db: "ok" });
+    if (path.endsWith("/adapters"))
+      return response({
+        worker_ready: true,
+        FACE: true,
+        TEXT: true,
+        VOICE: true,
+      });
     if (path.endsWith("reporter-profiles"))
       return response({
         items: [
@@ -51,14 +60,49 @@ function install(override?: (path: string, init?: RequestInit) => unknown) {
         ],
         total: 1,
       });
+    if (path.endsWith("/jobs/job-fixture")) return response(job);
     return response({ items: [], total: 0 });
   });
   vi.stubGlobal("fetch", mock);
   return mock;
 }
+beforeEach(() => {
+  window.history.replaceState(null, "", "/");
+  vi.spyOn(window, "scrollTo").mockImplementation(() => undefined);
+});
 afterEach(() => vi.unstubAllGlobals());
+afterEach(() => vi.restoreAllMocks());
 
 describe("protected studio shell", () => {
+  it("reports an unavailable voice adapter and keeps the selected feature", async () => {
+    const mock = install((path) =>
+      path.endsWith("/adapters")
+        ? response({ worker_ready: true, FACE: true, TEXT: true, VOICE: false })
+        : undefined,
+    );
+    window.history.replaceState(null, "", "/import");
+    render(<App />);
+    const voice = await screen.findByRole("checkbox", { name: "Głos" });
+    await waitFor(() =>
+      expect(voice).toHaveAccessibleDescription("Niedostępna"),
+    );
+    await userEvent.upload(
+      screen.getByLabelText("Plik do importu"),
+      new File(["sample"], "sample.mp4"),
+    );
+    await userEvent.click(
+      screen.getByRole("button", { name: "Rozpocznij anonimizację" }),
+    );
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "wybrana funkcja jest niedostępna",
+    );
+    expect(voice).toBeChecked();
+    expect(
+      mock.mock.calls.some(
+        ([path, init]) => path.endsWith("/jobs") && init?.method === "POST",
+      ),
+    ).toBe(false);
+  });
   it("requires both password and TOTP and submits credentials only to the API", async () => {
     const mock = install((path) =>
       path.endsWith("auth/me")
@@ -93,14 +137,14 @@ describe("protected studio shell", () => {
       await screen.findByText("Tu pojawią się Twoje materiały"),
     ).toBeInTheDocument();
     expect(screen.getByRole("heading", { level: 1 })).toHaveFocus();
-    expect(screen.getByText("API: ok · DB: ok")).toBeInTheDocument();
+    expect(screen.queryByLabelText("Plik do importu")).not.toBeInTheDocument();
   });
   it("shows dashboard loading while API is pending", async () => {
     install((path) =>
       path.endsWith("/jobs") ? new Promise(() => {}) : undefined,
     );
     render(<App />);
-    expect(await screen.findByText("Wczytywanie zadań")).toBeInTheDocument();
+    expect(await screen.findByText("Wczytywanie danych…")).toBeInTheDocument();
   });
   it("shows API errors and permits retry", async () => {
     let failing = true;
@@ -121,14 +165,16 @@ describe("protected studio shell", () => {
       await screen.findByText("Tu pojawią się Twoje materiały"),
     ).toBeInTheDocument();
   });
-  it("reports DB unavailable honestly", async () => {
+  it("keeps the list isolated when the separate health endpoint is degraded", async () => {
     install((path) =>
       path.endsWith("health")
         ? response({ status: "degraded", api: "ok", db: "unavailable" })
         : undefined,
     );
     render(<App />);
-    expect(await screen.findByText("Baza niedostępna")).toBeInTheDocument();
+    expect(
+      await screen.findByText("Tu pojawią się Twoje materiały"),
+    ).toBeInTheDocument();
   });
   it("uploads one file with repeated features and CSRF, then displays safe blocked metadata", async () => {
     const mock = install((path, init) =>
@@ -136,6 +182,7 @@ describe("protected studio shell", () => {
         ? response(job, 201)
         : undefined,
     );
+    window.history.replaceState(null, "", "/import");
     render(<App />);
     await userEvent.upload(
       await screen.findByLabelText("Plik do importu"),
@@ -150,7 +197,10 @@ describe("protected studio shell", () => {
     );
     // jsdom 27 treats uploaded required files as invalid; browser validation is covered by Playwright.
     fireEvent.submit(screen.getByLabelText("Plik do importu").closest("form")!);
-    expect(await screen.findByText("Szczegóły zadania")).toBeInTheDocument();
+    expect(
+      await screen.findByRole("heading", { name: "test.mp4" }),
+    ).toHaveFocus();
+    expect(window.location.pathname).toBe("/materials/job-fixture");
     const init = mock.mock.calls.find(
       ([path, value]) => path.endsWith("/jobs") && value?.method === "POST",
     )![1]!;
@@ -169,6 +219,7 @@ describe("protected studio shell", () => {
   });
   it("requires at least one feature before upload", async () => {
     const mock = install();
+    window.history.replaceState(null, "", "/import");
     render(<App />);
     await userEvent.upload(
       await screen.findByLabelText("Plik do importu"),
@@ -185,6 +236,22 @@ describe("protected studio shell", () => {
       mock.mock.calls.filter(([, init]) => init?.method === "POST"),
     ).toHaveLength(0);
   });
+  it("uses a dropped file and keeps its name and size visible before import", async () => {
+    install();
+    window.history.replaceState(null, "", "/import");
+    render(<App />);
+    const target = (await screen.findByLabelText("Plik do importu")).closest(
+      "label",
+    )!;
+    fireEvent.drop(target, {
+      dataTransfer: { files: [new File(["demo"], "upuszczony.mp3")] },
+    });
+    expect(await screen.findByText("upuszczony.mp3")).toBeInTheDocument();
+    expect(screen.getByText(/MiB$/)).toBeInTheDocument();
+    expect(
+      screen.queryByText("Tu pojawią się Twoje materiały"),
+    ).not.toBeInTheDocument();
+  });
   it("hides import from recovery role and does not pretend recovery exists", async () => {
     install((path) =>
       path.endsWith("auth/me")
@@ -196,7 +263,7 @@ describe("protected studio shell", () => {
     );
     render(<App />);
     expect(
-      await screen.findByText("Rola ORIGINAL_RECOVERY"),
+      await screen.findByText("Brak materiałów dostępnych do odzyskania."),
     ).toBeInTheDocument();
     expect(screen.queryByLabelText("Plik do importu")).not.toBeInTheDocument();
   });
@@ -206,6 +273,7 @@ describe("protected studio shell", () => {
         ? response({ detail: { message: "Uszkodzony plik" } }, 422)
         : undefined,
     );
+    window.history.replaceState(null, "", "/import");
     render(<App />);
     await userEvent.upload(
       await screen.findByLabelText("Plik do importu"),
@@ -256,7 +324,7 @@ describe("protected studio shell", () => {
     expect(screen.getByRole("alert")).toHaveTextContent("Sesja wygasła");
   });
   it("polls queued jobs until review and opens only the ready protected draft", async () => {
-    let imported = false;
+    let polls = 0;
     const queued = {
       ...job,
       status: "QUEUED",
@@ -276,11 +344,10 @@ describe("protected studio shell", () => {
     };
     install((path, init) => {
       if (path.endsWith("/jobs") && init?.method === "POST") {
-        imported = true;
         return response(queued, 201);
       }
-      if (path.endsWith("/jobs") && imported)
-        return response({ items: [ready], total: 1 });
+      if (path.endsWith("/jobs/job-fixture"))
+        return response(++polls === 1 ? queued : ready);
       if (path.endsWith("/review"))
         return response({
           job_id: job.id,
@@ -296,6 +363,7 @@ describe("protected studio shell", () => {
           warning: "Draft fixture",
         });
     });
+    window.history.replaceState(null, "", "/import");
     render(<App />);
     await userEvent.upload(
       await screen.findByLabelText("Plik do importu"),
@@ -303,7 +371,7 @@ describe("protected studio shell", () => {
     );
     fireEvent.submit(screen.getByLabelText("Plik do importu").closest("form")!);
     expect(
-      await screen.findByText(/Zaimportowano zadanie.*Status: QUEUED/),
+      await screen.findByRole("heading", { name: "Przetwarzanie materiału" }),
     ).toBeInTheDocument();
     expect(
       screen.queryByLabelText("Chroniony podgląd wersji roboczej"),
@@ -315,7 +383,7 @@ describe("protected studio shell", () => {
         ).toBeInTheDocument(),
       { timeout: 4000 },
     );
-    expect(screen.getByText("Historia statusów")).toBeInTheDocument();
+    expect(screen.queryByLabelText("Plik do importu")).not.toBeInTheDocument();
   });
   it("does not offer a draft after worker failure", async () => {
     const failed = {
@@ -328,8 +396,11 @@ describe("protected studio shell", () => {
     install((path, init) =>
       path.endsWith("/jobs") && init?.method === "POST"
         ? response(failed, 201)
-        : undefined,
+        : path.endsWith("/jobs/job-fixture")
+          ? response(failed)
+          : undefined,
     );
+    window.history.replaceState(null, "", "/import");
     render(<App />);
     await userEvent.upload(
       await screen.findByLabelText("Plik do importu"),
@@ -337,7 +408,7 @@ describe("protected studio shell", () => {
     );
     fireEvent.submit(screen.getByLabelText("Plik do importu").closest("form")!);
     expect(
-      await screen.findByText(/Błąd przetwarzania: Przetwarzanie zablokowane/),
+      await screen.findByText(/Przetwarzanie zablokowane/),
     ).toBeInTheDocument();
     expect(
       screen.queryByLabelText("Chroniony podgląd wersji roboczej"),

@@ -1,5 +1,21 @@
 # Mapowanie DIW — sprint 01
 
+## Aktualizacja Sprint 04 (2026-12-13)
+
+| Wymagania | Zakres bety / ograniczenie |
+|---|---|
+| WF-01..08 | Zachowane MFA, RBAC, rzeczywisty import, walidacja i zapis cech. Brak produkcyjnego zarządzania kontami. |
+| WF-09..18 | Zintegrowane maski obrazu i audio, formaty MP4/MOV→MP4 oraz MP3; jawne adaptery fixture i manualny profil reportera. Brak potwierdzonego recall/WER/biometrii. |
+| WF-23..25 | Trwałe korekty masek i regeneracja nowej wersji z oryginału; chroniony player/timeline. |
+| WF-26..28 | Osobna akceptacja konkretnej wersji, eksport blokowany przed akceptacją i cofany po korekcie; rzeczywiste statystyki operacyjne. |
+| WF-30..31, NFW-10..12 | AES-GCM, tmpfs, odzyskanie każdej roli z ponownym TOTP/uzasadnieniem/audytem. Produkcyjne klucze/TLS/swap pozostają luką. |
+| WF-32..35, NFW-13..14 | Polityka 24 h, ADMIN 5s–7d, deadline UI, lokalne sprzątanie i audyt błędów; niezmienialny audyt i awarie hosta nieukończone. Q-02/Q-03/Q-21/Q-22 otwarte. |
+| WF-22, NFW-16..17 | Kontrola wersji/statusu/akceptacji/integralności/retencji fail-closed. Preview dla uprawnionego redaktora nie gwarantuje DLP. |
+| WF-19..21/29/36, NFW-01..07/18..19 | Live, progi jakości, 4K i 15 s niezmierzone i poza betą. |
+| NFW-15/20..24 | Rozwijane testy UI/E2E i rozdzielone lokalne adaptery, własne fixture; pełne WCAG, wszystkie Must i audyt licencji nadal wymagają osobnego odbioru. |
+
+Rzeczywiste wyniki testów i kryteria wyjścia: reports/sprint-04/report.md. Poniżej historyczne stany S1–S3.
+
 ## Aktualizacja Sprint 03 (2026-12-10)
 
 | Wymagania | Status S3 / dowód i ograniczenie |

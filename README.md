@@ -1,47 +1,45 @@
-# ReportersWatch
+# ReportersWatch — beta v0.1
 
-Lokalny prototyp akademicki anonimizacji materiałów wideo i RTSP. **Sprint 3/7: pierwszy pionowy przepływ offline — upload → RQ → przetwarzanie → review.** Na własnym fixture powstaje rzeczywisty draft z czarnymi maskami i zmodyfikowanym audio. Kontrolowane detekcje/OCR/ASR są jawnie oznaczone placeholderami. Używaj wyłącznie syntetycznych materiałów; brak produkcyjnego TLS, kompletnej retencji i wykazanej jakości wyklucza wdrożenie produkcyjne. Nie ma akceptacji ani eksportu.
+Lokalny prototyp akademicki. **Sprint 4/7: plik → przetwarzanie → review → korekta/nowa wersja → akceptacja → eksport.** Compose uruchamia lokalne YuNet, Tesseract i Faster-Whisper dla zwykłych materiałów PL/EN. Pokaz na kanonicznym pliku nadal korzysta z jawnych adapterów demo. Identyfikacja reportera pozostaje placeholderem. Beta nie ma live RTSP ani wykazanych progów AI. Produkcja jest blokowana.
 
-## Uruchomienie demonstracji
+## Start i pokaz (10–15 minut)
 
-Wymagania: Python >=3.12 do konfiguracji, Docker Desktop Linux i Compose v2, wolne porty 8081/8001. Wszystkie multimedia, modele i klucze pozostają lokalnie.
+Wymagania: Python >=3.12, Docker Desktop Linux / Compose v2, wolne porty 8081 i 8001. Multimedia, modele i klucze pozostają lokalnie.
 
 ```sh
 python scripts/configure_dev.py
 docker compose up --build
 ```
 
-Konfigurator zachowuje istniejące hasło bazy i klucz; generuje brakujący klucz AES-256 i trzy konta dev z losowymi hasłami/TOTP. Prywatne `.env` i `secrets/demo-accounts.json` są ignorowane przez Git. Nie wypisuje sekretów. Nigdy nie usuwaj istniejącego klucza ani nie generuj nowego dla danych zaszyfrowanych starym kluczem. W istniejącym wolumenie PostgreSQL zachowaj dotychczasowe hasło.
+Budowa workera wymaga dostępu do publicznych pakietów i wag. Pliki Whisper Base i YuNet pochodzą z przypiętych rewizji i przechodzą weryfikację SHA-256 podczas budowy. Przetwarzanie używa lokalnych plików modeli. Źródła, ograniczenia i wyniki prób są w [RW-03](docs/remediation/RW-03.md) i [RW-04](docs/remediation/RW-04.md).
 
-Otwórz [UI](http://localhost:8081). Dane konta odczytaj prywatnie z lokalnego `secrets/demo-accounts.json`; dodaj jego `totp_secret` do lokalnego authenticatora (TOTP, SHA-1, 6 cyfr, 30 s). Zaloguj się hasłem i bieżącym kodem. Użyty kod nie zadziała ponownie; do kolejnego logowania zaczekaj na następny kod. Nie dołączaj pliku kont ani sekretów do raportów/zrzutów. Konta: `demo-editor`, `demo-admin`, `demo-original_recovery`.
+Konfigurator zachowuje istniejące sekrety i konta; generuje tylko brakujące. `.env` i `secrets/demo-accounts.json` są prywatne i ignorowane przez Git. Nie usuwaj klucza ani nie zmieniaj hasła istniejącego wolumenu PostgreSQL. Konfigurator nie wypisuje sekretów. Po pierwszej konfiguracji samo `docker compose up --build` uruchamia aplikację, migracje, konta dev i worker bez ręcznego edytowania DB.
 
-Do pokazu S3 wybierz **demo_data/offline-demo.mp4**, zaznacz FACE/TEXT/VOICE i opcjonalny profil demo. Zobaczysz UUID i historię NEW→VALIDATING→QUEUED→PROCESSING→IN_REVIEW; potem player chronionego draftu, timeline i zdarzenia twarzy/tekstu/mowy. Dodaj lub przesuń maskę w modelu UI: korekta jest jawnie lokalna, nie zapisuje się i nie zmienia pliku/wersji serwerowej. Każdy materiał wymaga później osobnej akceptacji; S3 nie udostępnia eksportu.
+1. Otwórz [UI](http://localhost:8081). Prywatnie odczytaj dane `demo-editor` z lokalnego `secrets/demo-accounts.json`; dodaj `totp_secret` do lokalnego authenticatora (SHA-1, 6 cyfr, 30 s). Zaloguj się hasłem i bieżącym kodem. Użytego kodu nie można powtórzyć.
+2. Prześlij **demo_data/beta-demo.mp4**, wybierz FACE+TEXT+VOICE i profil demo reportera. To własny syntetyczny film, nie materiał osoby trzeciej. Zobacz UUID, retencję i rzeczywistą historię kolejki.
+3. W IN_REVIEW odtwórz draft, zobacz maski i zdarzenia. AUDIO_PII oznacza faktyczne wyciszenie; REPORTER/OTHER/UNCERTAIN pochodzą z ręcznych adnotacji fixture. Profil reportera nie jest biometrią.
+4. Przesuń istniejącą lub dodaj maskę, zapisz korektę. Poczekaj na nową wersję z workerem; starszy draft i akceptacja tracą ważność. Korekta przelicza oryginał, bez kolejnych stratnych konwersji draftu.
+5. Zaznacz zatwierdzenie bieżącej wersji. Pobierz MP4; przed akceptacją serwer odmawia eksportu, także przy bezpośrednim wywołaniu API. Kolejna korekta wymaga ponownej akceptacji. Każdy plik osobno.
+6. Odzyskaj oryginał: podaj uzasadnienie (10–500 znaków) i **nowy, jeszcze nieużyty TOTP** — po logowaniu zaczekaj na kolejny kod. EDITOR odzyskuje własne zadanie; ADMIN i ORIGINAL_RECOVERY wszystkie. Powtórz pokaz na trzech kontach. ORIGINAL_RECOVERY nie może importować, poprawiać, akceptować ani eksportować draftu.
+7. ADMIN może ustawić retencję 5 s–7 dni, domyślnie 24 h. Zmiana dotyczy nowych importów; korekty nie wydłużają terminu. Wygasłe zadanie jest blokowane niezależnie od schedulera kasowania. Na koniec pokazu przywróć 86400 s.
 
-Fixture rozpoznawany jest po SHA256 zawartości względem pakietowego manifestu, nie po nazwie. Nie regeneruj offline-demo.mp4 podczas budowy obrazu: film i manifest muszą być spójne. Inne pliki, w tym przykłady S2 synthetic.mp4/MOV/MP3, mogą kończyć jako SAFE_BLOCKED przy braku OCR/ASR albo budżetu; nigdy nie dostają oryginału jako wyniku. Profil reportera nie jest biometrią. ORIGINAL_RECOVERY dostaje 403 przy imporcie; odzyskiwanie będzie osobnym przepływem.
+Alternatywne fixture: `beta-demo.mov` normalizuje się do MP4/H.264/AAC, `beta-demo.mp3` do MP3. Historyczny `offline-demo.mp4` pozostaje zgodny z S3. Nie regeneruj fixture podczas budowania obrazu: manifesty są związane z kanonicznymi bajtami SHA256, nie z nazwą pliku. Zwykły plik bez wymaganego OCR/ASR może zostać SAFE_BLOCKED; nie dostaje oryginału jako wyniku.
 
-API: [health](http://localhost:8001/health), [readiness](http://localhost:8001/ready), [Swagger](http://localhost:8001/docs). `/health` faktycznie sprawdza DB, `/ready` odmawia gotowości przy awarii. `/jobs` wymaga MFA i pokazuje własne zadania (ADMIN wszystkie). Bootstrap tylko dev. Zatrzymanie: `docker compose down`, bez usuwania wolumenów.
+API: [health](http://localhost:8001/health), [ready](http://localhost:8001/ready), [OpenAPI](http://localhost:8001/docs). `/health` faktycznie sprawdza DB. Zatrzymanie: `docker compose down` (zachowuje dane). Osobny test od zera: wygeneruj konfigurację w innym lokalnym katalogu, ustaw RW_DEV_SECRETS_DIR oraz RW_WEB_PORT/RW_API_PORT i użyj `docker compose --env-file <plik> -p <nowy-projekt> up --build`; nie usuwaj starych wolumenów. Porty pozostają na loopback.
 
-## Granice bezpieczeństwa prototypu
+## Bezpieczeństwo i ograniczenia
 
-Backend sprawdza hasło/TOTP, sesję, rolę, właściciela i CSRF. Cookie jest HttpOnly/SameSite Strict, token sesji w DB zahashowany, TOTP zaszyfrowany. UI nie może ominąć walidacji serwera. Oryginały w originals/ i drafty w drafts/ są szyfrowane AES-256-GCM; klucz pochodzi z env, poza wolumenem i Git. Redis przenosi tylko UUID, bez mediów/transkrypcji. Jeden worker RQ przetwarza offline. Preview wymaga auth/właściciela/retencji i IN_REVIEW; pełny tag GCM sprawdzany jest przed pierwszym bajtem plaintext. Pojedynczy Range wspiera player. Nie ma podglądu/odzyskania oryginału ani eksportu.
+Sesja HttpOnly/SameSite Strict, serwerowy RBAC/właściciel/CSRF, scrypt, TOTP z ochroną przed powtórzeniem. Oryginały i drafty AES-256-GCM poza DB, klucz poza wolumenem/repo. Redis przenosi tylko identyfikatory, bez mediów, transkrypcji i sekretów. Raw/probe/przetwarzanie/download używa zweryfikowanego tmpfs Linux; bez niego upload jest blokowany. API i worker działają jako UID1000 po migracjach. Pełne uwierzytelnienie GCM poprzedza wydanie plaintext; bufory odpowiedzi są sprzątane również po przerwaniu.
 
-Multipart/probe używa pamięci i tmpfs w Linux. Bez zweryfikowanego RAM-backed bufora import jest blokowany, bez fallbacku do dysku Windows. Limit demonstracji: **256 MiB na plik i jeden import naraz**; to ograniczenie prototypu, nie pełna obsługa wszystkich 30-minutowych/4K plików. Walidacja sprawdza rzeczywisty format/rozszerzenie, wszystkie strumienie, czas <=30 min, wideo 1280x720–3840x2160 H.264/H.265 oraz AAC; samodzielny MP3. Krótkie dekodowanie nie wykrywa wszystkich późnych uszkodzeń. Termin retencji jest zapisany, ale automatyczne kasowanie nie jest kompletne.
+Eksport wymaga dokładnej akceptowanej wersji i nieprzekroczonej retencji. Odzyskanie ma osobne MFA/uzasadnienie/audyt; audyt zapisuje digest uzasadnienia zamiast tekstu (decyzja minimalizacji danych, Q-21). Lokalny scheduler usuwa wygasłe szyfrogramy i audytuje błędy. Audyt nie jest produkcyjnie niezmienialny. Autoryzowany preview nie gwarantuje DLP.
 
-HTTP tylko loopback dev, production nadal blokowane. Swap hosta, rotacja/backup kluczy, enrollment/reset MFA i pełny hardening pozostają do ukończenia. Obraz: wymienny detektor, IoU i czarne maski; audio: oddzielny ASR adapter, regex PII, cisza i prototypowy pitch-shift. Ten ostatni nie gwarantuje odporności na identyfikację. OCR/ASR fixture nie rozpoznają dowolnych materiałów. Reporter pozostaje niepewny, bez automatycznego wyłączenia z masek/głosu. Pipeline v0 ma jawne limity CFR/klatek/raw; wiele poprawnych 30-minutowych/4K plików zablokuje. Nie zmierzono recall/WER, re-identyfikacji, wydajności 4K ani RTSP <=15 s.
+Walidacja serwerowa: sygnatura, kontener, rozszerzenie i wszystkie strumienie. Wejście MP4/MOV H.264/H.265 z AAC albo MP3, do 30 min, wideo 720p–4K w orientacji poziomej lub pionowej. Limit demonstracji to **256 MiB na plik i jedna praca offline naraz**. Pipeline przetwarza CFR i VFR według znaczników czasu, z ograniczonym jednoczesnym buforem obrazu. Obowiązują osobne budżety czasu, PCM i danych skompresowanych w tmpfs. Krótki decode importu nie wykrywa wszystkich późnych uszkodzeń.
 
-## Pakiet mediów i fixture
+Lokalne OCR/ASR rozpoznają proste wzorce e-mail i numerów oraz wybrane jawnie opisane pola. Swobodne nazwiska i adresy mogą zostać pominięte. Nadal brakuje modelu tablic i wiarygodnego matchera reportera. Detekcja twarzy, OCR i ASR mają zakres baseline bez potwierdzonego recall. Niepewny mówca nie staje się reporterem. Pitch-shift nie gwarantuje odporności na re-identyfikację. Próby 60 s i krótkiego 4K mają zakres syntetyczny opisany w [RW-02](docs/remediation/RW-02.md). Nie zmierzono materiału 30 min, WER, opóźnienia RTSP ani jakości mowy. Syntetyczny `reporter_voice_reference.wav` jest tonem.
 
-```sh
-docker build -f media_core/Dockerfile -t reporterswatch-media .
-docker run --rm reporterswatch-media
-docker run --rm reporterswatch-media python -m media_core probe demo_data/synthetic.mov
-docker run --rm reporterswatch-media python -m media_core probe demo_data/synthetic.mp3
-docker run --rm reporterswatch-media pytest media_core/tests -ra
-```
+HTTP tylko loopback dev, bez produkcyjnego TLS, rotacji/backupów kluczy, enrollmentu/resetu MFA, gwarancji zabezpieczenia swapu i pełnej rekonsyliacji po awarii. Używaj materiałów syntetycznych.
 
-FFmpeg/FFprobe muszą być na PATH lub w RW_FFMPEG/RW_FFPROBE bez kontenerów. [media_core/README.md](media_core/README.md) opisuje walidację, decode i baseline; [demo_data/README.md](demo_data/README.md) podaje źródła/licencje. `reporter_voice_reference.wav` jest sztucznym tonem, nie głosem/biometrią. Podglądy nie są wynikami anonimizacji.
-
-## Praca i testy
+## Testy i kontrakty
 
 ```sh
 python -m venv .venv
@@ -54,7 +52,7 @@ pytest backend/tests media_core/tests scripts/tests -ra
 docker compose config --quiet
 ```
 
-PostgreSQL test wymaga osobnej jednorazowej bazy RW_TEST_DATABASE_URL, nigdy bazy z materiałami. Media wymagają FFmpeg/FFprobe i OpenCV. Niedostępne zależności są jawnie SKIP. Szczegóły API/migracji: [backend/README.md](backend/README.md). Pełny upload do pokazu korzysta z Compose Linux; sam start API bez klucza/DB nie stanowi działającego importu.
+FFmpeg/FFprobe na PATH lub RW_FFMPEG/RW_FFPROBE. Test PostgreSQL wymaga osobnej jednorazowej bazy RW_TEST_DATABASE_URL, Redis opcjonalnie osobnego DB15 RW_TEST_REDIS_URL. Brak zależności oznacza jawny SKIP; pełny dowód pochodzi z Linux Compose. Nie wskazuj testom bazy zawierającej materiały.
 
 ```sh
 cd frontend
@@ -68,14 +66,16 @@ npx playwright install chromium
 npm run test:e2e
 ```
 
-Rzeczywiste E2E po starcie Compose: ustaw RW_E2E_BASE_URL=http://127.0.0.1:8081 i RW_E2E_CREDENTIALS_FILE=../secrets/demo-accounts.json (PowerShell: `$env:RW_E2E_BASE_URL='http://127.0.0.1:8081'`, analogicznie drugi env), wykonaj `npm run test:e2e` w frontend. Testy liczą TOTP lokalnie i nie zapisują sekretów do artefaktów. Typy UI pochodzą z OpenAPI; api:check wykrywa rozbieżności.
+Rzeczywiste E2E po starcie Compose: ustaw RW_E2E_BASE_URL=http://127.0.0.1:8081 oraz RW_E2E_CREDENTIALS_FILE=../secrets/demo-accounts.json i wykonaj `npm run test:e2e` w frontend. Testy liczą TOTP lokalnie i czasem czekają na nowy krok; nie zapisują sekretów do artefaktów. OpenAPI jest źródłem generowanych typów UI. CI obejmuje Python/PostgreSQL/Redis/media, frontend i Compose z realnym E2E. Historyczny CI S2/S3: [48676121605 — success](https://github.com/Macusek/ReportersWatch/actions/runs/48676121605); bieżące wyniki S4 są w raporcie i nie są utożsamiane z tym przebiegiem.
 
-CI obejmuje Python/PostgreSQL/Redis/FFmpeg/OpenCV, web i Compose z workerem. Opcjonalny RW_TEST_REDIS_URL wskazuje osobny Redis DB15 do testów, nigdy flush danych aplikacji. Potwierdzony zdalny CI S1: [47554736346 — success](https://github.com/Macusek/ReportersWatch/actions/runs/47554736346). Wyników lokalnych S2/S3 nie utożsamiamy z historycznym runem; bez pushu nie było nowego zdalnego CI.
+## Pakiet źródłowy i dokumentacja
 
-## Dokumentacja i odpowiedzialność
+```sh
+python scripts/package_beta.py
+```
 
-- Mikołaj Dorosz: RQ/lifecycle, szyfrowane oryginały/drafty i chroniony review/preview.
-- Jacob Czajka: obraz/tracking/maski, oddzielne audio/PII/pitch-shift i kontrolowane adaptery fixture.
-- Maciej Antosz: player, timeline, lokalny model korekt i E2E upload→processing→review.
+Tworzy ignorowany `dist/reporterswatch-v0.1.0-beta.zip` z plików widocznych dla Git, bez sekretów/node_modules/wolumenów. Po rozpakowaniu wykonaj dwie komendy startowe powyżej; pakiet nie zawiera gotowych haseł ani klucza. Oznaczenie źródeł: VERSION oraz lokalny tag/commit opisany w raporcie.
 
-[Raport Sprintu 3](reports/sprint-03/report.md), [pokaz S3](reports/sprint-03/demo-script.md), [plan/kontrakty](docs/sprint-03-plan.md), [architektura](docs/architecture.md), [decyzje](docs/PROJECT_DECISIONS.md), [pytania](docs/OPEN_QUESTIONS.md), [WF/NFW](docs/requirements.md) i [zależności](docs/DEPENDENCIES.md). Każdy sprint wymaga wspólnej integracji i review drugiej osoby. Historyczne raporty S1/S2 pozostają w reports/.
+Mikołaj prezentuje API, wersje, akceptację/odzyskanie/retencję; Jacob — maski/audio/kodeki i ograniczenia; Maciej — GUI, E2E i Compose. Implementacja agentów nie zastępuje potwierdzonego ludzkiego review zespołu.
+
+[Raport S4](reports/sprint-04/report.md), [pokaz beta](reports/sprint-04/demo-script.md), [kontrakty](docs/sprint-04-plan.md), [architektura](docs/architecture.md), [decyzje](docs/PROJECT_DECISIONS.md), [pytania](docs/OPEN_QUESTIONS.md), [WF/NFW](docs/requirements.md), [backend](backend/README.md), [media](media_core/README.md), [fixture/licencje](demo_data/README.md), [zależności](docs/DEPENDENCIES.md). Starsze raporty zachowano historycznie.

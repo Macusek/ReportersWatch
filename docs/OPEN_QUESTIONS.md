@@ -6,6 +6,15 @@ Aktualizacja Sprint 02: 2026-12-09. Zachowano wszystkie kwestie S1; wdrożenie d
 
 Aktualizacja Sprint 03: 2026-12-10. Dodanie chronionego draftu i RQ nie zamyka jakości modeli, retencji, TLS, biometrii ani odzyskiwania.
 
+Aktualizacja Sprint 04: 2026-12-13. Implementacja wersjonowanych korekt, akceptacji/eksportu, odzyskania wszystkich ról i lokalnego kasowania zastępuje techniczny stan S3 opisany w Q-13/Q-17/Q-18. Zachowujemy historyczne wpisy oraz rozbieżności DIW Q-01..Q-06. Nie uznajemy demonstracyjnych testów za odbiór wymagań produkcyjnych.
+
+| ID S4 | Kwestia / aktualny stan | Następny krok |
+|---|---|---|
+| Q-21 | Audyt odzyskania zapisuje SHA256 uzasadnienia, nie jego treść, aby nie gromadzić PII | Potwierdzić, czy klient wymaga odczytu uzasadnienia; ewentualnie osobny szyfrowany dostęp z retencją. |
+| Q-22 | Retencja zmieniana przez ADMIN dotyczy nowych importów; nie wydłuża istniejących terminów | Uzgodnić ewentualne skracanie istniejących zadań i politykę awarii hosta. |
+| Q-23 | Beta korzysta z kontrolowanych twarzy/OCR/ASR i ręcznej tożsamości reportera na własnym fixture | Wymienić adaptery po benchmarku. Nie pokazywać tej ścieżki jako automatycznej biometrii. |
+| Q-24 | Bramka eksportu nie zapobiega kopiowaniu preview przez uprawnionego redaktora | To workflow akceptacji, bez gwarancji DLP. Uzgodnić docelowy model dystrybucji. |
+
 | ID | Źródło / problem | Decyzja prototypowa lub następny krok |
 |---|---|---|
 | Q-01 | DIW WF-17 oraz §1.4 wymagają domyślnego maskowania danych reportera; prompt dopuszcza znany podpis | Zaprojektować jawną whitelistę podpisu, potwierdzić z klientem zakres wyjątku. Nie implementowano OCR. |

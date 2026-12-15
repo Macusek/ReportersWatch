@@ -2,15 +2,18 @@
 
 import logging
 import shutil
+import subprocess
+import sys
 from collections.abc import Callable
-from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from uuid import UUID
 
+from media_core.diagnostics import MediaErrorCode
 from media_core.models import ProcessingRequest, ReviewReport
+from media_core.stages import Stage, observer, stage
 from rq import Worker
 from rq.serializers import JSONSerializer
-from sqlalchemy import update
+from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from .auth import audit
@@ -22,8 +25,14 @@ from .models import JobStatus, MediaJob
 from .queueing import RestrictedJob, offline_queue, redis_connection
 from .security import decrypt_verified, encrypt_original, key_bytes
 from .storage import canonical_uuid, object_path
-
-WORKER_NAME = "reporterswatch-offline"
+from .worker_status import (
+    READINESS_KEY,
+    WORKER_NAME,
+    AdapterReadiness,
+    log_record,
+    stage_sink,
+    worker_alive,
+)
 
 
 def work_directory(settings: Settings, job_id: str) -> Path:
@@ -117,6 +126,9 @@ def run_job(
             if claimed.rowcount != 1:
                 return
             db.refresh(job)
+            observation = observer.set(
+                stage_sink(settings, job_id, job.version) if processor is None else None
+            )
             try:
                 if not safety_check(settings.temp_dir):
                     raise ValueError("Safe temporary buffer unavailable")
@@ -127,11 +139,12 @@ def run_job(
                 source = target / (
                     "source.mp4" if job.media_metadata.get("video_codec") else "source.mp3"
                 )
-                decrypt_verified(object_path(settings, job), source, key_bytes(settings), job_id)
+                with stage(Stage.PREPARE, "aes-256-gcm"):
+                    decrypt_verified(
+                        object_path(settings, job), source, key_bytes(settings), job_id
+                    )
                 if processor is None:
-                    from media_core.pipeline import OfflineMediaProcessor
-
-                    processor = OfflineMediaProcessor()
+                    processor = configured_processor(settings)
                 result = processor.process(
                     ProcessingRequest(
                         job_id=job.id,
@@ -141,11 +154,20 @@ def run_job(
                         text_enabled="TEXT" in job.selected_features,
                         voice_enabled="VOICE" in job.selected_features,
                         audio_pii_enabled="VOICE" in job.selected_features,
+                        version=job.version,
+                        reporter_profile_id=job.reporter_profile_id,
+                        mask_corrections=tuple(job.mask_corrections or []),
+                        manual_verifications=tuple(job.manual_verifications or []),
                     )
                 )
                 if result.job_id != job.id:
                     raise ValueError("Processor job mismatch")
-                db.refresh(job)
+                job = db.scalar(
+                    select(MediaJob)
+                    .where(MediaJob.id == job.id)
+                    .with_for_update()
+                    .execution_options(populate_existing=True)
+                )
                 if job.status != JobStatus.PROCESSING:
                     return
                 if expired(job):
@@ -159,7 +181,9 @@ def run_job(
                         else JobStatus.FAILED
                     )
                     transition(
-                        job, status, "Brak bezpiecznego wyniku. Adapter nie ukończył przetwarzania."
+                        job,
+                        status,
+                        (result.error_code or MediaErrorCode.OFFLINE_PROCESSING_FAILED).value,
                     )
                 else:
                     report = ReviewReport.model_validate(result.review)
@@ -174,15 +198,19 @@ def run_job(
                     draft_dir = settings.storage_dir / "drafts"
                     draft_dir.mkdir(parents=True, exist_ok=True, mode=0o700)
                     encrypted = draft_dir / f"{job_id}-v{job.version}.rwenc"
-                    encrypt_original(
-                        output, encrypted, key_bytes(settings), f"{job_id}:{job.version}"
-                    )
+                    with stage(Stage.STORE, "aes-256-gcm"):
+                        encrypt_original(
+                            output, encrypted, key_bytes(settings), f"{job_id}:{job.version}"
+                        )
+                    if expired(job):
+                        raise ValueError("Retention expired while encrypting draft")
                     job.draft_object_key = f"drafts/{encrypted.name}"
                     job.review_report = report.model_dump(mode="json")
                     transition(job, JobStatus.IN_REVIEW)
                 audit(db, "PROCESSING", job.status.value, object_id=job.id)
                 db.commit()
                 saved = job.status == JobStatus.IN_REVIEW
+                log_record(job_id, "job_end", status=job.status.value, code=result.error_code)
             except Exception:
                 db.rollback()
                 job = db.get(MediaJob, UUID(job_id))
@@ -196,6 +224,9 @@ def run_job(
                     job.review_report = None
                     audit(db, "PROCESSING", "FAILED", object_id=job.id)
                     db.commit()
+                    log_record(job_id, "job_end", status="FAILED", code="OFFLINE_PROCESSING_FAILED")
+            finally:
+                observer.reset(observation)
     finally:
         try:
             if encrypted is not None and not saved:
@@ -236,30 +267,74 @@ class SafeWorker(Worker):
         )
 
 
+def configured_processor(settings: Settings):
+    from media_core.pipeline import OfflineMediaProcessor
+
+    if not settings.local_models_enabled:
+        return OfflineMediaProcessor()
+    from media_core.detectors import YuNetFaceDetector
+    from media_core.local_asr import FasterWhisperASR
+    from media_core.local_ocr import TesseractOCR
+
+    return OfflineMediaProcessor(
+        face_detector=YuNetFaceDetector(settings.face_model_path),
+        ocr_adapter=TesseractOCR(native=True),
+        asr_adapter=FasterWhisperASR(settings.asr_model_dir, settings.asr_cpu_threads),
+    )
+
+
 def healthy() -> bool:
     try:
-        worker = Worker.find_by_key(
-            f"rq:worker:{WORKER_NAME}", connection=redis_connection(Settings())
-        )
-        return bool(
-            worker
-            and worker.last_heartbeat
-            and worker.last_heartbeat.replace(tzinfo=UTC)
-            > datetime.now(UTC) - timedelta(seconds=90)
-        )
+        settings = Settings()
+        with redis_connection(settings) as connection:
+            return worker_alive(connection)
     except Exception:
         return False
 
 
-def main():
-    import sys
+def check_adapters(settings: Settings) -> AdapterReadiness:
+    state = AdapterReadiness(worker_ready=True)
+    if settings.local_models_enabled:
+        processor = configured_processor(settings)
+        for feature, check in (
+            ("FACE", processor.face_detector.check_available),
+            ("TEXT", processor.ocr_adapter.check_available),
+            ("VOICE", processor.asr_adapter.verify_inference),
+        ):
+            try:
+                check()
+            except Exception:
+                continue
+            setattr(state, feature, True)
+        processor.ocr_adapter.close()
+    return state
 
+
+def main():
     if "--healthcheck" in sys.argv:
         raise SystemExit(0 if healthy() else 1)
     settings = Settings()
+    if "--check-adapters" in sys.argv:
+        print(check_adapters(settings).model_dump_json())
+        return
     logging.basicConfig(level=logging.WARNING, format="%(message)s")
     # Prevent any dependency traceback/DSN/path logging; only safe worker records are emitted.
     logging.getLogger("rq").disabled = True
+    logging.getLogger("reporterswatch.worker").setLevel(logging.INFO)
+    # Do not initialize native inference threads in the process RQ uses to fork jobs.
+    try:
+        check = subprocess.run(
+            [sys.executable, "-m", "reporterswatch_api.worker", "--check-adapters"],
+            capture_output=True,
+            timeout=30,
+            check=True,
+        )
+        readiness = AdapterReadiness.model_validate_json(check.stdout)
+    except Exception:
+        readiness = AdapterReadiness(worker_ready=True)
+    with redis_connection(settings) as connection:
+        connection.set(READINESS_KEY, readiness.model_dump_json())
+    log_record(None, "adapter_readiness", **readiness.model_dump())
     worker = SafeWorker(
         [offline_queue(settings)],
         connection=redis_connection(settings),

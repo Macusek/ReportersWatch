@@ -58,7 +58,9 @@ def test_uncertain_audio_and_excluded_payload():
     [
         {"duration_ms": 1_800_001},
         {"width": 640},
-        {"height": 2161},
+        {"width": 3840, "height": 2161},
+        {"width": 2161, "height": 3840},
+        {"width": 2160, "height": 3841},
         {"video_codec": "mpeg4"},
         {"audio_codec": "pcm_s16le"},
         {"container": "matroska"},
@@ -71,6 +73,7 @@ def test_reject_outside_profile(changes):
 
 def test_profile_limits_and_mp3():
     validate_input(metadata(duration_ms=1_800_000, width=3840, height=2160, video_codec="hevc"))
+    validate_input(metadata(width=720, height=1280))
     validate_input(MediaMetadata(container="mp3", duration_ms=1000, audio_codec="mp3"))
 
 

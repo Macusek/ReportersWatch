@@ -15,6 +15,7 @@ spec.loader.exec_module(module)
 
 
 def test_generated_secrets_are_private_and_not_rotated(tmp_path):
+    tmp_path = tmp_path / "new" / "isolated"
     output = io.StringIO()
     with contextlib.redirect_stdout(output):
         module.configure(tmp_path)
